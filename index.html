@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>עגלה חכמה חריש — v1.1</title>
+  <title>עגלה חכמה  — v1.1</title>
     <style>
 :root {
   --bg: #f3f7f4;
@@ -281,6 +281,58 @@ textarea {
   font-family: inherit;
 }
 
+
+.add-wrap { position: relative; margin-bottom: 12px; }
+.add-wrap .add-bar { margin-bottom: 0; }
+.suggest-box {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+  z-index: 35;
+  max-height: 290px;
+  overflow-y: auto;
+  display: none;
+}
+.suggest-box.open { display: block; }
+.suggest-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  font-size: 0.92rem;
+}
+.suggest-item:last-child { border-bottom: none; }
+.suggest-item:hover, .suggest-item:active { background: var(--green-soft); }
+.suggest-meta { font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+.fav-pill {
+  background: var(--yellow-soft);
+  border: 1px solid var(--yellow);
+  color: #1a241e;
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+[data-theme="dark"] .fav-pill { color: #16241d; }
+
+
+.chain-pill { cursor: pointer; transition: transform 0.08s ease, box-shadow 0.12s ease; }
+.chain-pill:active { transform: scale(0.97); }
+.chain-pill.selected {
+  border: 2px solid var(--green-mid);
+  box-shadow: 0 0 0 2px rgba(31, 84, 59, 0.18);
+}
+[data-theme="dark"] .chain-pill.selected { border-color: var(--yellow); }
+.chain-pill .csel { font-size: 0.68rem; font-weight: 800; color: var(--green-mid); margin-top: 2px; }
+[data-theme="dark"] .chain-pill .csel { color: var(--yellow); }
+
 </style>
 </head>
 <body>
@@ -308,10 +360,13 @@ textarea {
 
     <div class="summary-strip" id="summaryStrip"></div>
 
-    <form class="add-bar" id="addForm">
-      <input id="itemInput" type="text" placeholder="הוסף מוצר, משפט חופשי או ברקוד…" />
-      <button class="btn yellow" type="submit">הוסף</button>
-    </form>
+    <div class="add-wrap">
+      <form class="add-bar" id="addForm" autocomplete="off">
+        <input id="itemInput" type="text" placeholder="חפש מוצר (למשל: האגיס, גיבנ, חלב) או ברקוד…" />
+        <button class="btn yellow" type="submit">הוסף</button>
+      </form>
+      <div class="suggest-box" id="suggestBox"></div>
+    </div>
 
     <div id="activeList"></div>
     <div class="section-label" id="doneHeader" style="display:none">בוצע</div>
@@ -377,7 +432,7 @@ textarea {
         <button class="btn soft" id="closePhoto">סגור</button>
       </div>
       <p style="font-size:0.85rem;color:var(--muted)">
-        צלם מוצר, מדף או ברקוד (או העלה תמונה מהגלריה). המערכת תסרוק ברקוד אוטומטית; לזיהוי חכם של שם המוצר והכמות אפשר להזין מפתח Gemini חינמי מ-Google AI Studio.
+        צלם מוצר או ברקוד (או העלה תמונה מהגלריה). הסריקה רצה 100% מקומית בטלפון — קודם ברקוד, ואם אין ברקוד קורא טקסט מהאריזה (OCR בעברית ואנגלית) ומציע התאמות מהחיפוש החכם. בלי מפתח API ובלי שליחת תמונה לשרת.
       </p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
         <label class="btn yellow" style="cursor:pointer">
@@ -393,15 +448,12 @@ textarea {
         <img id="photoPreview" alt="תצוגה מקדימה" style="width:100%;max-height:220px;object-fit:contain;border-radius:14px;border:1px solid var(--border);background:var(--bg)" />
       </div>
       <div id="photoStatus" style="font-size:0.84rem;font-weight:700;margin-bottom:8px"></div>
+      <div id="photoMatches" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>
       <div style="display:flex;gap:8px;margin-bottom:8px">
         <input id="photoNameInput" type="text" placeholder="שם המוצר (למשל: חלב תנובה 3%)" style="flex:1;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text)" />
         <input id="photoQtyInput" type="number" step="0.5" min="0.5" value="1" style="width:74px;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text)" />
       </div>
       <input id="photoBarcodeInput" type="text" placeholder="ברקוד (מתמלא אוטומטית בסריקה)" style="width:100%;padding:9px;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text);margin-bottom:8px" />
-      <details style="margin-bottom:10px;font-size:0.82rem;color:var(--muted)">
-        <summary style="cursor:pointer;font-weight:700">הגדרת זיהוי חכם מתמונה (Gemini API Key — אופציונלי)</summary>
-        <input id="geminiKeyInput" type="password" placeholder="הדבק מפתח AIza... מ-aistudio.google.com" style="width:100%;margin-top:6px;padding:8px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text)" />
-      </details>
       <button class="btn yellow" id="btnAddFromPhoto" style="width:100%">הוסף מוצר לרשימה</button>
     </div>
   </div>
@@ -1505,6 +1557,7 @@ class CartSyncClient {
       catalogDates: {},
       sortByCategory: localStorage.getItem('hsc_group') !== '0',
       dark: localStorage.getItem('hsc_dark') === '1',
+      selectedChainId: localStorage.getItem('hsc_selected_chain') || null,
     };
 
     if (state.dark) document.documentElement.setAttribute('data-theme', 'dark');
@@ -1617,12 +1670,20 @@ class CartSyncClient {
       const banner = document.getElementById('winnerBanner');
       if (cmp.winner) {
         const names = cmp.winner.chainIds.map((id) => CHAINS.find((c) => c.id === id)?.name || id).join(', ');
-        const haderaNote = cmp.haderaAdvice
-          ? cmp.haderaAdvice.worthDriving
-            ? ` • משתלם לחדרה (חיסכון ₪${cmp.haderaAdvice.saving.toFixed(2)})`
-            : ` • פער לחדרה ₪${cmp.haderaAdvice.saving.toFixed(2)}`
-          : '';
-        banner.querySelector('span').innerHTML = `כדאי לקנות ב: <strong>${names}</strong> (₪${cmp.winner.total.toFixed(2)} ל-${cmp.winner.commonItemsCount} מוצרים משותפים)${haderaNote}`;
+        const chosenChain = state.selectedChainId ? CHAINS.find((c) => c.id === state.selectedChainId) : null;
+        if (chosenChain && compareChainIds.includes(chosenChain.id)) {
+          const chosenTotal = cmp.totals[chosenChain.id] || 0;
+          const diff = chosenTotal - (cmp.winner.total || 0);
+          const diffNote = diff > 0.01 ? ` • הכי זול: ${names} (פער ₪${diff.toFixed(2)})` : ' • גם הכי זול!';
+          banner.querySelector('span').innerHTML = `קונה ב: <strong>${chosenChain.name}</strong> (₪${chosenTotal.toFixed(2)})${diffNote} <button class="btn soft" id="btnResetChain" style="padding:2px 7px;font-size:0.72rem;margin-inline-start:6px">חזור להכי זול</button>`;
+        } else {
+          const haderaNote = cmp.haderaAdvice
+            ? cmp.haderaAdvice.worthDriving
+              ? ` • משתלם לחדרה (חיסכון ₪${cmp.haderaAdvice.saving.toFixed(2)})`
+              : ` • פער לחדרה ₪${cmp.haderaAdvice.saving.toFixed(2)}`
+            : '';
+          banner.querySelector('span').innerHTML = `כדאי לקנות ב: <strong>${names}</strong> (₪${cmp.winner.total.toFixed(2)} ל-${cmp.winner.commonItemsCount} מוצרים משותפים)${haderaNote} <span style="font-size:0.76rem;color:var(--muted)">• הקש על סופר לבחירה</span>`;
+        }
       } else {
         banner.querySelector('span').textContent = 'הוסיפו מוצרים להשוואה או טענו מחירונים בלשונית "מחירונים וסניפים"';
       }
@@ -1632,12 +1693,32 @@ class CartSyncClient {
       document.getElementById('summaryStrip').innerHTML = compareChainIds.map((cid) => {
         const c = CHAINS.find((x) => x.id === cid);
         const isWin = cmp.winner?.chainIds?.includes(cid);
-        return `<div class="chain-pill ${isWin ? 'cheapest' : ''}">
+        const isSel = state.selectedChainId === cid;
+        return `<div class="chain-pill ${isWin ? 'cheapest' : ''} ${isSel ? 'selected' : ''}" data-pick-chain="${cid}" title="לחץ לבחירת הסופר לקנייה">
           <div class="cname">${c.name}</div>
           <div class="ctotal">₪${(cmp.totals[cid] || 0).toFixed(2)}</div>
           <div class="cmiss">${cmp.missingCount[cid] ? `חסרים ${cmp.missingCount[cid]}` : 'סל מלא'}</div>
+          ${isSel ? '<div class="csel">✓ נבחר לקנייה</div>' : ''}
         </div>`;
       }).join('');
+
+      document.querySelectorAll('.chain-pill[data-pick-chain]').forEach((el) => {
+        el.onclick = () => {
+          const cid = el.dataset.pickChain;
+          state.selectedChainId = state.selectedChainId === cid ? null : cid;
+          if (state.selectedChainId) localStorage.setItem('hsc_selected_chain', state.selectedChainId);
+          else localStorage.removeItem('hsc_selected_chain');
+          render();
+        };
+      });
+      const resetBtn = document.getElementById('btnResetChain');
+      if (resetBtn) {
+        resetBtn.onclick = () => {
+          state.selectedChainId = null;
+          localStorage.removeItem('hsc_selected_chain');
+          render();
+        };
+      }
 
       const groups = state.sortByCategory
         ? Object.entries(active.reduce((acc, it) => { (acc[it.category || 'כללי'] ||= []).push(it); return acc; }, {}))
@@ -1799,6 +1880,7 @@ class CartSyncClient {
           promo_choice: 'ask',
           source: p.source || 'manual',
         };
+        learnProductChoice(it.name, it.category, it.icon);
         state.items.unshift(it);
         added.push(it);
       }
@@ -1963,6 +2045,237 @@ function parsePromoFullXml(xml) {
       });
     }
 
+
+    // === Smart Product Search & Personal Brain (Fuzzy Hebrew + History Learning) ===
+    const SMART_CATALOG_SEED = [
+      // האגיס — טיטולים ומגבונים
+      { name: 'האגיס טיטולים שלב 3', brand: 'האגיס', category: 'תינוקות ופארם', icon: '👶', tags: 'טיטול חיתול האגיס שלב 3' },
+      { name: 'האגיס טיטולים שלב 4', brand: 'האגיס', category: 'תינוקות ופארם', icon: '👶', tags: 'טיטול חיתול האגיס שלב 4' },
+      { name: 'האגיס טיטולים שלב 5', brand: 'האגיס', category: 'תינוקות ופארם', icon: '👶', tags: 'טיטול חיתול האגיס שלב 5' },
+      { name: 'האגיס פולאפס (תחתוני חיתול)', brand: 'האגיס', category: 'תינוקות ופארם', icon: '👶', tags: 'האגיס פולאפס טיטולים תחתון' },
+      { name: 'האגיס מגבונים ללא בישום', brand: 'האגיס', category: 'תינוקות ופארם', icon: '🧻', tags: 'מגבונים האגיס עדין ללא בישום' },
+      { name: 'האגיס מגבונים אלוורה', brand: 'האגיס', category: 'תינוקות ופארם', icon: '🧻', tags: 'מגבונים האגיס אלוורה' },
+      { name: 'פמפרס טיטולים שלב 4', brand: 'פמפרס', category: 'תינוקות ופארם', icon: '👶', tags: 'פמפרס טיטול חיתול' },
+      // גבינות
+      { name: 'גבינה צהובה עמק 28%', brand: 'תנובה', category: 'חלב וביצים', icon: '🧀', tags: 'גבינה צהובה עמק טוסט' },
+      { name: 'גבינה צהובה 9%', brand: 'תנובה', category: 'חלב וביצים', icon: '🧀', tags: 'גבינה צהובה לייט 9%' },
+      { name: 'גבינה לבנה 5%', brand: 'תנובה', category: 'חלב וביצים', icon: '🥛', tags: 'גבינה לבנה למריחה' },
+      { name: 'קוטג׳ 5%', brand: 'תנובה', category: 'חלב וביצים', icon: '🥛', tags: 'קוטג גבינה' },
+      { name: 'גבינת שמנת טבעית 5%', brand: 'נפוליאון', category: 'חלב וביצים', icon: '🧀', tags: 'גבינת שמנת מריחה' },
+      { name: 'גבינה בולגרית 5%', brand: 'פיראוס', category: 'חלב וביצים', icon: '🧀', tags: 'בולגרית מלוחה סלט גבינה' },
+      { name: 'גבינת מוצרלה מגורדת', brand: 'גד', category: 'חלב וביצים', icon: '🧀', tags: 'מוצרלה פיצה גבינה' },
+      // בסיס נפוץ
+      { name: 'חלב 3%', brand: 'תנובה', category: 'חלב וביצים', icon: '🥛', tags: 'חלב קרטון' },
+      { name: 'חלב 1%', brand: 'תנובה', category: 'חלב וביצים', icon: '🥛', tags: 'חלב דל שומן' },
+      { name: 'חלב שקדים ללא סוכר', brand: 'אלפרו', category: 'חלב וביצים', icon: '🥛', tags: 'חלב שקדים צמחי' },
+      { name: 'פסטה ספגטי 500 גרם', brand: 'ברילה', category: 'יבשים ומזווה', icon: '🍝', tags: 'פסטה ספגטי' },
+      { name: 'פסטה פנה 500 גרם', brand: 'ברילה', category: 'יבשים ומזווה', icon: '🍝', tags: 'פסטה פנה צינורות' },
+      { name: 'עגבניות', brand: '', category: 'פירות וירקות', icon: '🍅', tags: 'עגבניה ירקות' },
+      { name: 'עגבניות שרי', brand: '', category: 'פירות וירקות', icon: '🍅', tags: 'עגבניות שרי סלט' },
+      { name: 'מלפפונים', brand: '', category: 'פירות וירקות', icon: '🥒', tags: 'מלפפון ירקות' },
+      { name: 'ביצים L (12 יח׳)', brand: '', category: 'חלב וביצים', icon: '🥚', tags: 'ביצה ביצים' },
+      { name: 'לחם אחיד פרוס', brand: 'אנג׳ל', category: 'לחם ומאפים', icon: '🍞', tags: 'לחם פרוס' },
+      { name: 'פרגית טרייה', brand: '', category: 'בשר, עוף ודגים', icon: '🍗', tags: 'פרגית פרגיות עוף' },
+      { name: 'חזה עוף טרי', brand: '', category: 'בשר, עוף ודגים', icon: '🍗', tags: 'עוף חזה שניצל' },
+    ];
+
+    // Load & persist user preference brain
+    const brain = JSON.parse(localStorage.getItem('hsc_brain_v1') || '{}');
+    // Shape: { [normalizedName]: { name, count, lastUsed, category, icon } }
+
+    function learnProductChoice(name, category = '', icon = '') {
+      const key = normalizeHebrew(name);
+      if (!key || key.length < 2) return;
+      const meta = detectCategory(name);
+      const prev = brain[key] || { name, count: 0, lastUsed: 0, category: category || meta.category, icon: icon || meta.icon };
+      prev.name = name;
+      prev.count += 1;
+      prev.lastUsed = Date.now();
+      prev.category = category || prev.category || meta.category;
+      prev.icon = icon || prev.icon || meta.icon;
+      brain[key] = prev;
+      localStorage.setItem('hsc_brain_v1', JSON.stringify(brain));
+    }
+
+    // Damerau-Levenshtein distance (catches Hebrew typos & swapped letters like "גיבנ" -> "גבינ")
+    function editDistance(a, b) {
+      const m = a.length, n = b.length;
+      if (!m) return n;
+      if (!n) return m;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+          if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+            dp[i][j] = Math.min(dp[i][j], dp[i - 2][j - 2] + 1);
+          }
+        }
+      }
+      return dp[m][n];
+    }
+
+    function fuzzyScoreToken(q, targetWord) {
+      if (!q || !targetWord) return 0;
+      if (targetWord === q) return 100;
+      if (targetWord.startsWith(q)) return 88;
+      if (q.length >= 3 && targetWord.includes(q)) return 66;
+      // Compare against word prefix of similar length (handles "גיבנ" vs "גבינה")
+      const sliceLen = Math.min(targetWord.length, q.length + 1);
+      const dist = editDistance(q, targetWord.slice(0, sliceLen));
+      if (q.length >= 3 && dist <= 1) return 74;
+      if (q.length >= 4 && dist <= 2) return 55;
+      // Compare full word distance
+      const fullDist = editDistance(q, targetWord);
+      if (q.length >= 4 && fullDist <= 2) return 50;
+      return 0;
+    }
+
+    function buildSearchSuggestions(rawQuery) {
+      const q = normalizeHebrew(rawQuery);
+      const pool = new Map(); // normalized -> candidate
+
+      // 1) User's learned history
+      for (const [k, v] of Object.entries(brain)) {
+        pool.set(k, {
+          name: v.name,
+          category: v.category || detectCategory(v.name).category,
+          icon: v.icon || detectCategory(v.name).icon,
+          tags: k,
+          favCount: v.count || 0,
+          sourceLabel: `העדפה שלך (${v.count})`,
+        });
+      }
+
+      // 2) Built-in Israeli smart brand/variety seed
+      for (const s of SMART_CATALOG_SEED) {
+        const k = normalizeHebrew(s.name);
+        if (!pool.has(k)) {
+          pool.set(k, { ...s, favCount: 0, sourceLabel: s.brand || s.category });
+        } else {
+          pool.get(k).tags += ' ' + s.tags;
+        }
+      }
+
+      // 3) Live products from any loaded PriceFull XML catalogs (capped for speed)
+      for (const c of CHAINS) {
+        const cat = state.catalogs[c.id];
+        if (!cat?.length) continue;
+        let added = 0;
+        for (const p of cat) {
+          if (added > 600 && q.length < 2) break;
+          const k = normalizeHebrew(p.itemName);
+          if (!k || pool.has(k)) continue;
+          if (q.length >= 2) {
+            const words = k.split(' ');
+            const quickHit = words.some((w) => fuzzyScoreToken(q.split(' ')[0], w) >= 55);
+            if (!quickHit) continue;
+          }
+          const meta = detectCategory(p.itemName);
+          pool.set(k, {
+            name: p.itemName,
+            category: meta.category,
+            icon: meta.icon,
+            tags: `${k} ${normalizeHebrew(p.manufacturerName || '')}`,
+            favCount: 0,
+            barcode: p.itemCode,
+            sourceLabel: `${c.name} • ₪${Number(p.price).toFixed(2)}`,
+          });
+          added++;
+        }
+      }
+
+      // If input empty -> show top user preferences first
+      if (!q) {
+        return Array.from(pool.values())
+          .filter((x) => x.favCount > 0)
+          .sort((a, b) => b.favCount - a.favCount)
+          .slice(0, 6);
+      }
+
+      const qTokens = q.split(' ').filter(Boolean);
+      const scored = [];
+      for (const item of pool.values()) {
+        // Guard: "פרגית" must not surface "פרג"
+        if (qTokens.includes('פרגית') && normalizeHebrew(item.name).split(' ').includes('פרג')) continue;
+        if (qTokens.includes('פרג') && normalizeHebrew(item.name).includes('פרגית')) continue;
+
+        const targetWords = normalizeHebrew(`${item.name} ${item.tags || ''}`).split(' ');
+        let total = 0;
+        let matched = 0;
+        for (const qt of qTokens) {
+          let best = 0;
+          for (const tw of targetWords) {
+            const sc = fuzzyScoreToken(qt, tw);
+            if (sc > best) best = sc;
+          }
+          if (best > 0) {
+            total += best;
+            matched++;
+          }
+        }
+        if (matched === 0) continue;
+        // Strong boost for user preferences ("משפר את המוח")
+        const boost = Math.min(45, item.favCount * 12);
+        const finalScore = (total / qTokens.length) * (matched / qTokens.length) + boost;
+        if (finalScore >= 45) scored.push({ ...item, score: finalScore });
+      }
+
+      return scored.sort((a, b) => b.score - a.score).slice(0, 8);
+    }
+
+    const itemInputEl = document.getElementById('itemInput');
+    const suggestBoxEl = document.getElementById('suggestBox');
+
+    function renderSuggestions() {
+      const val = itemInputEl.value;
+      const list = buildSearchSuggestions(val);
+      if (!list.length) {
+        suggestBoxEl.classList.remove('open');
+        suggestBoxEl.innerHTML = '';
+        return;
+      }
+      suggestBoxEl.innerHTML = list.map((s, idx) => `
+        <div class="suggest-item" data-sidx="${idx}">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0">
+            <span>${s.icon || '🛒'}</span>
+            <span style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s.name}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px">
+            ${s.favCount > 0 ? `<span class="fav-pill">★ ${s.favCount}</span>` : ''}
+            <span class="suggest-meta">${s.sourceLabel || s.category}</span>
+          </div>
+        </div>
+      `).join('');
+      suggestBoxEl.classList.add('open');
+
+      suggestBoxEl.querySelectorAll('.suggest-item').forEach((el) => {
+        el.onmousedown = (e) => {
+          e.preventDefault();
+          const chosen = list[Number(el.dataset.sidx)];
+          if (!chosen) return;
+          learnProductChoice(chosen.name, chosen.category, chosen.icon);
+          addItems([{
+            name: chosen.name,
+            qty: 1,
+            unit: 'unit',
+            barcode: chosen.barcode || null,
+            category: chosen.category,
+            icon: chosen.icon,
+            source: 'smart_suggest',
+          }]);
+          itemInputEl.value = '';
+          suggestBoxEl.classList.remove('open');
+        };
+      });
+    }
+
+    itemInputEl.addEventListener('input', renderSuggestions);
+    itemInputEl.addEventListener('focus', renderSuggestions);
+    itemInputEl.addEventListener('blur', () => setTimeout(() => suggestBoxEl.classList.remove('open'), 150));
+
     document.getElementById('addForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const input = document.getElementById('itemInput');
@@ -2040,12 +2353,6 @@ function parsePromoFullXml(xml) {
     let lastPhotoThumb = '';
     const photoModalEl = document.getElementById('photoModal');
     const photoStatusEl = document.getElementById('photoStatus');
-    const geminiKeyEl = document.getElementById('geminiKeyInput');
-    if (geminiKeyEl) {
-      geminiKeyEl.value = localStorage.getItem('hsc_gemini_key') || '';
-      geminiKeyEl.onchange = () => localStorage.setItem('hsc_gemini_key', geminiKeyEl.value.trim());
-    }
-
     document.getElementById('btnPhoto').onclick = () => {
       photoStatusEl.textContent = '';
       photoModalEl.classList.add('open');
@@ -2068,6 +2375,46 @@ function parsePromoFullXml(xml) {
         img.onerror = () => { URL.revokeObjectURL(url); resolve(''); };
         img.src = url;
       });
+    }
+
+
+    const photoMatchesEl = document.getElementById('photoMatches');
+    const photoNameEl = document.getElementById('photoNameInput');
+
+    function renderPhotoSmartMatches(queryText) {
+      const suggestions = buildSearchSuggestions(queryText).slice(0, 6);
+      if (!suggestions.length) {
+        photoMatchesEl.innerHTML = '';
+        return;
+      }
+      photoMatchesEl.innerHTML = suggestions.map((s, idx) =>
+        `<button type="button" class="btn soft" data-pmidx="${idx}" style="padding:5px 9px;font-size:0.78rem">${s.icon || '🛒'} ${s.name}${s.favCount ? ' ★' : ''}</button>`
+      ).join('');
+      photoMatchesEl.querySelectorAll('[data-pmidx]').forEach((btn) => {
+        btn.onclick = () => {
+          const picked = suggestions[Number(btn.dataset.pmidx)];
+          if (!picked) return;
+          photoNameEl.value = picked.name;
+          if (picked.barcode) document.getElementById('photoBarcodeInput').value = picked.barcode;
+          photoStatusEl.textContent = `נבחר: ${picked.name}`;
+        };
+      });
+    }
+
+    photoNameEl.addEventListener('input', () => renderPhotoSmartMatches(photoNameEl.value));
+
+    let tesseractPromise = null;
+    function loadTesseract() {
+      if (window.Tesseract) return Promise.resolve(window.Tesseract);
+      if (tesseractPromise) return tesseractPromise;
+      tesseractPromise = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+        s.onload = () => resolve(window.Tesseract);
+        s.onerror = () => reject(new Error('load_failed'));
+        document.head.appendChild(s);
+      });
+      return tesseractPromise;
     }
 
     async function handleSelectedPhoto(file) {
@@ -2100,41 +2447,45 @@ function parsePromoFullXml(xml) {
           }
         } catch {}
       }
-
-      // 2) Optional Gemini vision identification if user saved an API key
-      const apiKey = (localStorage.getItem('hsc_gemini_key') || '').trim();
-      if (apiKey && lastPhotoThumb) {
-        try {
-          photoStatusEl.textContent = 'מזהה מוצר מתמונה עם Gemini…';
-          const base64 = lastPhotoThumb.split(',')[1];
-          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{
-                parts: [
-                  { text: 'זהה את המוצר שבתמונה לרשימת קניות בעברית. החזר JSON בלבד בפורמט: {"name":"שם מוצר קצר","qty":1}' },
-                  { inline_data: { mime_type: 'image/jpeg', data: base64 } }
-                ]
-              }]
-            })
-          });
-          const data = await resp.json();
-          const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          const m = txt.match(/\{[\s\S]*\}/);
-          if (m) {
-            const obj = JSON.parse(m[0]);
-            if (obj.name) document.getElementById('photoNameInput').value = obj.name;
-            if (obj.qty) document.getElementById('photoQtyInput').value = obj.qty;
-            photoStatusEl.textContent = `זוהה אוטומטית: ${obj.name}`;
+      // 2) Local OCR fallback via Tesseract.js (Hebrew + English) -> smart search matches
+      photoMatchesEl.innerHTML = '';
+      try {
+        photoStatusEl.textContent = 'קורא טקסט מהאריזה מקומית (OCR)…';
+        const Tesseract = await loadTesseract();
+        const ocrRes = await Tesseract.recognize(lastPhotoThumb, 'heb+eng');
+        const rawText = (ocrRes?.data?.text || '')
+          .replace(/[^\u0590-\u05FFa-zA-Z0-9\s%]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (rawText) {
+          // Score words through smart suggestions (takes top meaningful matches)
+          const tokens = rawText.split(' ').filter((w) => w.length >= 3).slice(0, 12);
+          let bestMatches = [];
+          for (const tk of tokens) {
+            const hits = buildSearchSuggestions(tk);
+            for (const h of hits) {
+              if (!bestMatches.some((x) => x.name === h.name)) bestMatches.push(h);
+            }
+            if (bestMatches.length >= 6) break;
+          }
+          if (bestMatches.length > 0) {
+            photoNameEl.value = bestMatches[0].name;
+            renderPhotoSmartMatches(bestMatches[0].name);
+            photoStatusEl.textContent = foundBarcode
+              ? `ברקוד ${foundBarcode} • זוהו הצעות מהתמונה — בחר או ערוך:`
+              : 'זוהה טקסט מהאריזה — בחר מהצעות החיפוש החכם או ערוך:';
             return;
           }
-        } catch {}
-      }
+          photoNameEl.value = tokens.slice(0, 3).join(' ');
+          renderPhotoSmartMatches(photoNameEl.value);
+          photoStatusEl.textContent = 'טקסט נקרא מהתמונה — בדוק/בחר שם מוצר:';
+          return;
+        }
+      } catch {}
 
       photoStatusEl.textContent = foundBarcode
-        ? `נסרק ברקוד ${foundBarcode} — מלא שם מוצר והוסף.`
-        : 'התמונה נטענה! כתוב שם מוצר (או הוסף מפתח Gemini לזיהוי אוטומטי).';
+        ? `נסרק ברקוד ${foundBarcode} — הקלד שם מוצר והוסף.`
+        : 'התמונה נטענה! הקלד תחילת שם לקבלת הצעות חכמות.';
     }
 
     document.getElementById('cameraInput').onchange = (e) => handleSelectedPhoto(e.target.files?.[0]);
@@ -2174,6 +2525,7 @@ function parsePromoFullXml(xml) {
       render();
     };
 
+    localStorage.removeItem('hsc_gemini_key');
     loadLocalCatalogs();
     sync.start();
     render();
