@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>עגלה חכמה  — v1.1</title>
+  <title>עגלה חכמה חריש — v1.1</title>
     <style>
 :root {
   --bg: #f3f7f4;
@@ -586,7 +586,7 @@ function normalizeHebrew(text = '') {
     .toLowerCase()
     .replace(/[\u0591-\u05C7]/g, '') // strip niqqud
     .replace(/["'״׳`]/g, '')
-    .replace(/[^\u0590-\u05FFa-z0-9.%]+/g, ' ')
+    .replace(/[^\u0590-\u05FFa-z0-9.%+]+/g, ' ')
     .trim()
     .replace(/\s+/g, ' ');
 }
@@ -1373,19 +1373,31 @@ function exportForAIAgent(items = [], source = 'harish-smart-cart') {
 // Falls back cleanly to local-only mode if firebase-config.js is not filled in yet.
 
 
+const _memStore = new Map();
+function safeGetItem(k) { try { return localStorage.getItem(k); } catch { return _memStore.get(k) ?? null; } }
+function safeSetItem(k, v) { try { localStorage.setItem(k, v); } catch { _memStore.set(k, String(v)); } }
+function safeRemoveItem(k) { try { localStorage.removeItem(k); } catch { _memStore.delete(k); } }
+
 function getOrCreateListToken() {
-  const params = new URLSearchParams(location.search);
-  let token = params.get('list') || localStorage.getItem('hsc_list_token');
+  let token = null;
+  try {
+    const params = new URLSearchParams(location.search);
+    token = params.get('list') || safeGetItem('hsc_list_token');
+  } catch {
+    token = safeGetItem('hsc_list_token');
+  }
   if (!token) {
     token = Array.from(crypto.getRandomValues(new Uint8Array(12)))
       .map((b) => b.toString(16).padStart(2, '0'))
       .join('');
-    localStorage.setItem('hsc_list_token', token);
-    const url = new URL(location.href);
-    url.searchParams.set('list', token);
-    history.replaceState({}, '', url.toString());
+    safeSetItem('hsc_list_token', token);
+    try {
+      const url = new URL(location.href);
+      url.searchParams.set('list', token);
+      history.replaceState({}, '', url.toString());
+    } catch {}
   } else {
-    localStorage.setItem('hsc_list_token', token);
+    safeSetItem('hsc_list_token', token);
   }
   return token;
 }
@@ -1545,19 +1557,19 @@ class CartSyncClient {
     };
 
     const state = {
-      items: JSON.parse(localStorage.getItem('hsc_items_v11') || 'null') || [
+      items: JSON.parse(safeGetItem('hsc_items_v11') || 'null') || [
         { id: 'd1', name: 'חלב 3%', qty: 2, unit: 'unit', category: 'חלב וביצים', icon: '🥛', done: 0, mode: 'generic', promo_choice: 'ask' },
         { id: 'd2', name: 'פסטה', qty: 2, unit: 'pack', category: 'יבשים ומזווה', icon: '🍝', done: 0, mode: 'generic', promo_choice: 'ask' },
         { id: 'd3', name: 'עגבניות', qty: 1, unit: 'kg', category: 'פירות וירקות', icon: '🥦', done: 0, mode: 'generic', promo_choice: 'ask' },
       ],
-      overrides: JSON.parse(localStorage.getItem('hsc_overrides_v11') || '{}'),
-      manualPrices: JSON.parse(localStorage.getItem('hsc_manual_v11') || '{}'),
+      overrides: JSON.parse(safeGetItem('hsc_overrides_v11') || '{}'),
+      manualPrices: JSON.parse(safeGetItem('hsc_manual_v11') || '{}'),
       catalogs: {},
       promos: {},
       catalogDates: {},
-      sortByCategory: localStorage.getItem('hsc_group') !== '0',
-      dark: localStorage.getItem('hsc_dark') === '1',
-      selectedChainId: localStorage.getItem('hsc_selected_chain') || null,
+      sortByCategory: safeGetItem('hsc_group') !== '0',
+      dark: safeGetItem('hsc_dark') === '1',
+      selectedChainId: safeGetItem('hsc_selected_chain') || null,
     };
 
     if (state.dark) document.documentElement.setAttribute('data-theme', 'dark');
@@ -1589,22 +1601,24 @@ class CartSyncClient {
     });
 
     function persistLocal() {
-      localStorage.setItem('hsc_items_v11', JSON.stringify(state.items));
-      localStorage.setItem('hsc_overrides_v11', JSON.stringify(state.overrides));
-      localStorage.setItem('hsc_manual_v11', JSON.stringify(state.manualPrices));
+      safeSetItem('hsc_items_v11', JSON.stringify(state.items));
+      safeSetItem('hsc_overrides_v11', JSON.stringify(state.overrides));
+      safeSetItem('hsc_manual_v11', JSON.stringify(state.manualPrices));
     }
 
     async function loadLocalCatalogs() {
-      for (const c of CHAINS) {
-        if (c.manual) continue;
-        const cat = await idbGet('catalogs', c.id);
-        const pr = await idbGet('promos', c.id);
-        if (cat?.items) {
-          state.catalogs[c.id] = cat.items;
-          state.catalogDates[c.id] = cat.updatedAt || '';
+      try {
+        for (const c of CHAINS) {
+          if (c.manual) continue;
+          const cat = await idbGet('catalogs', c.id);
+          const pr = await idbGet('promos', c.id);
+          if (cat?.items) {
+            state.catalogs[c.id] = cat.items;
+            state.catalogDates[c.id] = cat.updatedAt || '';
+          }
+          if (pr?.promos) state.promos[c.id] = pr.promos;
         }
-        if (pr?.promos) state.promos[c.id] = pr.promos;
-      }
+      } catch {}
       render();
     }
 
@@ -1706,8 +1720,8 @@ class CartSyncClient {
         el.onclick = () => {
           const cid = el.dataset.pickChain;
           state.selectedChainId = state.selectedChainId === cid ? null : cid;
-          if (state.selectedChainId) localStorage.setItem('hsc_selected_chain', state.selectedChainId);
-          else localStorage.removeItem('hsc_selected_chain');
+          if (state.selectedChainId) safeSetItem('hsc_selected_chain', state.selectedChainId);
+          else safeRemoveItem('hsc_selected_chain');
           render();
         };
       });
@@ -1715,7 +1729,7 @@ class CartSyncClient {
       if (resetBtn) {
         resetBtn.onclick = () => {
           state.selectedChainId = null;
-          localStorage.removeItem('hsc_selected_chain');
+          safeRemoveItem('hsc_selected_chain');
           render();
         };
       }
@@ -1743,7 +1757,7 @@ class CartSyncClient {
                 <button class="btn soft" data-detail="${it.id}" style="padding:4px 8px;font-size:0.78rem">פרטים</button>
               </div>
             </div>
-            ${chips ? `<div class="price-row">${chips}</div>` : `<div style="font-size:0.78rem;color:var(--muted);margin-top:6px">אין עדיין התאמה במחירון</div>`}
+            ${chips ? `<div class="price-row">${chips}</div>` : `<div style="font-size:0.78rem;color:var(--muted);margin-top:6px">לא נטען מחירון PriceFull למוצר הזה — לחץ למטה על "מחירונים וסניפים" לטעינה</div>`}
           </div>`;
         }).join('');
         return head + cards;
@@ -2049,9 +2063,16 @@ function parsePromoFullXml(xml) {
     // === Smart Product Search & Personal Brain (Fuzzy Hebrew + History Learning) ===
     const SMART_CATALOG_SEED = [
       // האגיס — טיטולים ומגבונים
+      { name: 'האגיס טיטולים שלב 1', brand: 'האגיס', category: 'תינוקות ופארם', icon: '👶', tags: 'טיטול חיתול האגיס שלב 1 ניובורן' },
+      { name: 'האגיס טיטולים שלב 2', brand: 'האגיס', category: 'תינוקות ופארם', icon: '👶', tags: 'טיטול חיתול האגיס שלב 2' },
       { name: 'האגיס טיטולים שלב 3', brand: 'האגיס', category: 'תינוקות ופארם', icon: '👶', tags: 'טיטול חיתול האגיס שלב 3' },
       { name: 'האגיס טיטולים שלב 4', brand: 'האגיס', category: 'תינוקות ופארם', icon: '👶', tags: 'טיטול חיתול האגיס שלב 4' },
+      { name: 'האגיס טיטולים שלב 4+', brand: 'האגיס', category: 'תינוקות ופארם', icon: '👶', tags: 'טיטול חיתול האגיס שלב 4+ פלוס' },
       { name: 'האגיס טיטולים שלב 5', brand: 'האגיס', category: 'תינוקות ופארם', icon: '👶', tags: 'טיטול חיתול האגיס שלב 5' },
+      { name: 'האגיס טיטולים שלב 5+', brand: 'האגיס', category: 'תינוקות ופארם', icon: '👶', tags: 'טיטול חיתול האגיס שלב 5+ פלוס' },
+      { name: 'האגיס טיטולים שלב 6', brand: 'האגיס', category: 'תינוקות ופארם', icon: '👶', tags: 'טיטול חיתול האגיס שלב 6' },
+      { name: 'האגיס פרידום דריי שלב 5+', brand: 'האגיס', category: 'תינוקות ופארם', icon: '👶', tags: 'האגיס פרידום דריי 5+ טיטולים' },
+      { name: 'האגיס אקסטרה קייר שלב 5', brand: 'האגיס', category: 'תינוקות ופארם', icon: '👶', tags: 'האגיס אקסטרה קייר 5 טיטולים' },
       { name: 'האגיס פולאפס (תחתוני חיתול)', brand: 'האגיס', category: 'תינוקות ופארם', icon: '👶', tags: 'האגיס פולאפס טיטולים תחתון' },
       { name: 'האגיס מגבונים ללא בישום', brand: 'האגיס', category: 'תינוקות ופארם', icon: '🧻', tags: 'מגבונים האגיס עדין ללא בישום' },
       { name: 'האגיס מגבונים אלוורה', brand: 'האגיס', category: 'תינוקות ופארם', icon: '🧻', tags: 'מגבונים האגיס אלוורה' },
@@ -2080,7 +2101,7 @@ function parsePromoFullXml(xml) {
     ];
 
     // Load & persist user preference brain
-    const brain = JSON.parse(localStorage.getItem('hsc_brain_v1') || '{}');
+    const brain = JSON.parse(safeGetItem('hsc_brain_v1') || '{}');
     // Shape: { [normalizedName]: { name, count, lastUsed, category, icon } }
 
     function learnProductChoice(name, category = '', icon = '') {
@@ -2094,7 +2115,7 @@ function parsePromoFullXml(xml) {
       prev.category = category || prev.category || meta.category;
       prev.icon = icon || prev.icon || meta.icon;
       brain[key] = prev;
-      localStorage.setItem('hsc_brain_v1', JSON.stringify(brain));
+      safeSetItem('hsc_brain_v1', JSON.stringify(brain));
     }
 
     // Damerau-Levenshtein distance (catches Hebrew typos & swapped letters like "גיבנ" -> "גבינ")
@@ -2286,13 +2307,13 @@ function parsePromoFullXml(xml) {
 
     document.getElementById('btnToggleGroup').onclick = () => {
       state.sortByCategory = !state.sortByCategory;
-      localStorage.setItem('hsc_group', state.sortByCategory ? '1' : '0');
+      safeSetItem('hsc_group', state.sortByCategory ? '1' : '0');
       render();
     };
 
     document.getElementById('btnTheme').onclick = () => {
       state.dark = !state.dark;
-      localStorage.setItem('hsc_dark', state.dark ? '1' : '0');
+      safeSetItem('hsc_dark', state.dark ? '1' : '0');
       document.documentElement.setAttribute('data-theme', state.dark ? 'dark' : 'light');
     };
 
@@ -2525,11 +2546,30 @@ function parsePromoFullXml(xml) {
       render();
     };
 
-    localStorage.removeItem('hsc_gemini_key');
-    loadLocalCatalogs();
+    safeRemoveItem('hsc_gemini_key');
+
+    // === Auto-load daily prices.json generated by GitHub Actions ===
+    async function loadAutoPricesJson() {
+      try {
+        const resp = await fetch('./data/prices.json?t=' + Math.floor(Date.now() / 600000));
+        if (!resp.ok) return;
+        const data = await resp.json();
+        if (!data || !data.catalogs) return;
+        let loadedCount = 0;
+        for (const [chainId, items] of Object.entries(data.catalogs)) {
+          if (Array.isArray(items) && items.length > 0 && !state.catalogs[chainId]?.length) {
+            state.catalogs[chainId] = items;
+            state.catalogDates[chainId] = data.updatedAt || new Date().toISOString();
+            loadedCount += items.length;
+          }
+        }
+        if (loadedCount > 0) render();
+      } catch {}
+    }
+
+    loadLocalCatalogs().then(() => loadAutoPricesJson());
     sync.start();
     render();
-  
-</script>
+  </script>
 </body>
 </html>
