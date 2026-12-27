@@ -204,9 +204,10 @@ body {
   margin-top: 8px;
 }
 .price-chip {
-  font-size: 0.82rem;
+  font-size: 0.77rem;
   border-radius: 10px;
-  padding: 4px 8px;
+  padding: 3px 7px;
+  white-space: nowrap;
   background: var(--bg);
   border: 1px solid var(--border);
 }
@@ -293,7 +294,7 @@ textarea {
   border-radius: 14px;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
   z-index: 35;
-  max-height: 290px;
+  max-height: 360px; scrollbar-width: thin;
   overflow-y: auto;
   display: none;
 }
@@ -607,7 +608,7 @@ function detectCategory(name = '') {
     for (const w of entry.words) {
       const wn = normalizeHebrew(w);
       if (wn.includes(' ')) {
-        if (norm.includes(wn)) return { category: entry.cat, icon: entry.icon };
+        if (norm.includes(wn)) return { category: entry.cat, icon: (norm.includes('עגבנ') ? '🍅' : norm.includes('מלפפ') ? '🥒' : entry.icon) };
       } else if (tokens.has(wn)) {
         return { category: entry.cat, icon: entry.icon };
       }
@@ -640,10 +641,28 @@ function hasForbiddenConflict(queryTokens, candidateTokens) {
   return false;
 }
 
+const SYNONYM_GROUPS = [
+  ['טיטול', 'טיטולים', 'חיתול', 'חיתולים', 'חיתולי'],
+  ['שלב', 'מידה', 'מידת'],
+  ['גבינה', 'גבינת', 'גב'],
+  ['5%', '5'],
+  ['3%', '3'],
+  ['9%', '9'],
+  ['1%', '1'],
+];
+
+function areSynonyms(a, b) {
+  for (const grp of SYNONYM_GROUPS) {
+    if (grp.includes(a) && grp.includes(b)) return true;
+  }
+  return false;
+}
+
 function exactWordMatch(queryToken, candTokens) {
-  // Exact match or Hebrew plural/construct suffix (e.g. פרגית <-> פרגיות, עגבניה <-> עגבניות)
+  // Exact match, synonym, or Hebrew plural/construct suffix (e.g. פרגית <-> פרגיות, עגבניה <-> עגבניות)
   for (const ct of candTokens) {
     if (ct === queryToken) return 1.0;
+    if (areSynonyms(queryToken, ct)) return 0.94;
     if (queryToken === 'פרג' && ct.startsWith('פרגי')) return 0; // hard block
     if (queryToken === 'פרגית' && ct === 'פרג') return 0; // hard block
     if (
@@ -705,13 +724,12 @@ function matchProductInStore(item, catalog = []) {
       }
     }
 
-    // Require strict coverage so unrelated items are never returned
+    // Require strong coverage while handling real supermarket naming (e.g. "חיתולי האגיס 5+" matching "האגיס טיטולים שלב 5+")
     const coverage = matchedCount / qTokens.length;
-    if (item.mode === 'generic') {
-      if (coverage < 1.0) continue;
-    } else {
-      if (coverage < (qTokens.length <= 2 ? 1.0 : 0.6)) continue;
-    }
+    const minCov = item.mode === 'generic'
+      ? (qTokens.length <= 2 ? 1.0 : 0.5)
+      : (qTokens.length <= 2 ? 0.9 : 0.5);
+    if (coverage < minCov) continue;
 
     const qSize = parseSizeToBase(item.name);
     const pSize = parseSizeToBase(prod.unitQty || prod.itemName);
@@ -1560,7 +1578,7 @@ class CartSyncClient {
       items: JSON.parse(safeGetItem('hsc_items_v11') || 'null') || [
         { id: 'd1', name: 'חלב 3%', qty: 2, unit: 'unit', category: 'חלב וביצים', icon: '🥛', done: 0, mode: 'generic', promo_choice: 'ask' },
         { id: 'd2', name: 'פסטה', qty: 2, unit: 'pack', category: 'יבשים ומזווה', icon: '🍝', done: 0, mode: 'generic', promo_choice: 'ask' },
-        { id: 'd3', name: 'עגבניות', qty: 1, unit: 'kg', category: 'פירות וירקות', icon: '🥦', done: 0, mode: 'generic', promo_choice: 'ask' },
+        { id: 'd3', name: 'עגבניות', qty: 1, unit: 'kg', category: 'פירות וירקות', icon: '🍅', done: 0, mode: 'generic', promo_choice: 'ask' },
       ],
       overrides: JSON.parse(safeGetItem('hsc_overrides_v11') || '{}'),
       manualPrices: JSON.parse(safeGetItem('hsc_manual_v11') || '{}'),
@@ -1704,14 +1722,19 @@ class CartSyncClient {
 
       document.getElementById('btnToggleGroup').textContent = state.sortByCategory ? 'רשימה רגילה' : 'לפי מחלקה';
 
-      document.getElementById('summaryStrip').innerHTML = compareChainIds.map((cid) => {
-        const c = CHAINS.find((x) => x.id === cid);
-        const isWin = cmp.winner?.chainIds?.includes(cid);
+      document.getElementById('summaryStrip').innerHTML = CHAINS.map((c) => {
+        const cid = c.id;
+        const inCmp = compareChainIds.includes(cid);
+        const isWin = inCmp && cmp.winner?.chainIds?.includes(cid);
         const isSel = state.selectedChainId === cid;
+        const totalTxt = inCmp ? `₪${(cmp.totals[cid] || 0).toFixed(2)}` : '—';
+        const missTxt = !inCmp
+          ? 'ידני (קבלות)'
+          : (cmp.missingCount[cid] ? `חסרים ${cmp.missingCount[cid]}` : 'סל מלא');
         return `<div class="chain-pill ${isWin ? 'cheapest' : ''} ${isSel ? 'selected' : ''}" data-pick-chain="${cid}" title="לחץ לבחירת הסופר לקנייה">
           <div class="cname">${c.name}</div>
-          <div class="ctotal">₪${(cmp.totals[cid] || 0).toFixed(2)}</div>
-          <div class="cmiss">${cmp.missingCount[cid] ? `חסרים ${cmp.missingCount[cid]}` : 'סל מלא'}</div>
+          <div class="ctotal">${totalTxt}</div>
+          <div class="cmiss">${missTxt}</div>
           ${isSel ? '<div class="csel">✓ נבחר לקנייה</div>' : ''}
         </div>`;
       }).join('');
@@ -2295,6 +2318,8 @@ function parsePromoFullXml(xml) {
 
     itemInputEl.addEventListener('input', renderSuggestions);
     itemInputEl.addEventListener('focus', renderSuggestions);
+    itemInputEl.addEventListener('click', renderSuggestions);
+    itemInputEl.addEventListener('keyup', renderSuggestions);
     itemInputEl.addEventListener('blur', () => setTimeout(() => suggestBoxEl.classList.remove('open'), 150));
 
     document.getElementById('addForm').addEventListener('submit', (e) => {
