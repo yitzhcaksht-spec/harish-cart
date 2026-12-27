@@ -1,4 +1,4 @@
-import gzip, json, os, re, zipfile, io, xml.etree.ElementTree as ET
+import gzip, io, json, os, re, zipfile, xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 import requests
 
@@ -8,10 +8,8 @@ HEADERS = {
 }
 
 def decode_maybe_compressed(raw_bytes):
-    # GZip
     if len(raw_bytes) >= 2 and raw_bytes[0] == 0x1F and raw_bytes[1] == 0x8B:
         return gzip.decompress(raw_bytes)
-    # Zip
     if len(raw_bytes) >= 2 and raw_bytes[0:2] == b"PK":
         with zipfile.ZipFile(io.BytesIO(raw_bytes)) as zf:
             xml_name = [n for n in zf.namelist() if n.lower().endswith(".xml")][0]
@@ -42,36 +40,42 @@ def parse_price_xml(xml_bytes):
     return items
 
 def fetch_shufersal():
+    # Shufersal serves PriceFull gz links on pricesprodpublic.blob.core.windows.net
     url = "https://prices.shufersal.co.il/FileObject/UpdateCategory?catID=2&storeId=0"
     r = requests.get(url, headers=HEADERS, timeout=30)
     r.raise_for_status()
-    m = re.search(r'href="(https://prices\.shufersal\.co\.il/[^"]*PriceFull[^"]*\.gz[^"]*)"', r.text)
-    if not m:
+    links = re.findall(r'href=["\'](https://[^"\']*pricefull[^"\']*\.gz[^"\']*)["\']', r.text, re.I)
+    if not links:
+        # fallback: any blob.core.windows.net .gz link
+        links = re.findall(r'href=["\'](https://[^"\']*blob\.core\.windows\.net[^"\']*\.gz[^"\']*)["\']', r.text, re.I)
+    if not links:
         raise RuntimeError(f"No PriceFull link found (status {r.status_code}, len {len(r.text)})")
-    gz_url = m.group(1).replace("&amp;", "&")
-    data = requests.get(gz_url, headers=HEADERS, timeout=60).content
+    gz_url = links[0].replace("&amp;", "&")
+    data = requests.get(gz_url, headers=HEADERS, timeout=90).content
     return parse_price_xml(decode_maybe_compressed(data))
 
 def fetch_kt():
-    url = "https://ktshivuk.binaprojects.com/Main.aspx"
-    r = requests.get(url, headers=HEADERS, timeout=30)
+    # BinaProjects JSON API (WFileType=4 => PriceFull)
+    api = "https://ktshivuk.binaprojects.com/MainIO_Hok.aspx?WStore=0&WFileType=4"
+    r = requests.get(api, headers=HEADERS, timeout=30)
     r.raise_for_status()
-    m = re.search(r'href=["\']([^"\']*PriceFull[^"\']*(?:\.gz|\.zip|\.xml))["\']', r.text, re.I)
-    if not m:
-        raise RuntimeError("No PriceFull link found on KT portal")
-    dl = m.group(1)
-    if not dl.startswith("http"):
-        dl = "https://ktshivuk.binaprojects.com/" + dl.lstrip("/")
-    data = requests.get(dl, headers=HEADERS, timeout=60).content
+    files = r.json()
+    if not isinstance(files, list) or not files:
+        raise RuntimeError("KT MainIO_Hok returned empty list")
+    fname = files[0].get("FileNm") or ""
+    if not fname:
+        raise RuntimeError(f"KT missing FileNm in {str(files[0])[:120]}")
+    dl = f"https://ktshivuk.binaprojects.com/Download.aspx?FileNm={fname}"
+    data = requests.get(dl, headers=HEADERS, timeout=90).content
     return parse_price_xml(decode_maybe_compressed(data))
 
 def fetch_victory():
     url = "https://laibcatalog.co.il/"
-    r = requests.get(url, headers=HEADERS, timeout=30)
+    r = requests.get(url, headers=HEADERS, timeout=10)
     r.raise_for_status()
     m = re.search(r'href=["\']([^"\']*7290696200003[^"\']*PriceFull[^"\']*)["\']', r.text, re.I)
     if not m:
-        raise RuntimeError("No Victory PriceFull link found (may be geo-blocked outside Israel)")
+        raise RuntimeError("No Victory PriceFull link found")
     dl = m.group(1)
     if not dl.startswith("http"):
         dl = "https://laibcatalog.co.il/" + dl.lstrip("/")
