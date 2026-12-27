@@ -2,11 +2,15 @@ name: Update Israeli Supermarket Prices
 
 on:
   schedule:
-    - cron: '0 4 * * *' # כל בוקר ב-06:00 שעון ישראל (חורף)
-  workflow_dispatch:     # כפתור הרצה ידני בלשונית Actions
+    - cron: '0 4 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: update-prices
+  cancel-in-progress: true
 
 jobs:
   fetch:
@@ -20,7 +24,7 @@ jobs:
         run: pip install requests
       - name: Fetch PriceFull files
         run: python scripts/fetch_prices.py
-    - name: Commit updated prices.json
+      - name: Commit updated prices.json
         run: |
           if [ -f data/prices.json ]; then
             git config user.name "github-actions[bot]"
