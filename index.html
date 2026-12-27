@@ -4,8 +4,284 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>עגלה חכמה חריש — v1.1</title>
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./css/app.css" />
+    <style>
+:root {
+  --bg: #f3f7f4;
+  --surface: #ffffff;
+  --green-dark: #143526;
+  --green-mid: #1f543b;
+  --green-soft: #e3efe7;
+  --yellow: #f7c948;
+  --yellow-soft: #fff4cc;
+  --text: #16241d;
+  --muted: #5b6d63;
+  --border: #d5e2da;
+  --danger: #b42318;
+  --radius: 16px;
+}
+
+[data-theme="dark"] {
+  --bg: #0c1712;
+  --surface: #14251d;
+  --green-dark: #0e241a;
+  --green-mid: #276849;
+  --green-soft: #1b3428;
+  --yellow: #f5c236;
+  --yellow-soft: #433710;
+  --text: #edf5f0;
+  --muted: #9eb3a7;
+  --border: #254133;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Heebo", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  direction: rtl;
+  padding-bottom: 90px;
+}
+
+/* Store Awning Header ("גגון של חנות") */
+.awning-wrap {
+  background: var(--green-dark);
+  color: #fff;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.14);
+}
+.awning-stripes {
+  height: 16px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--green-mid) 0px,
+    var(--green-mid) 26px,
+    var(--yellow) 26px,
+    var(--yellow) 52px
+  );
+  border-bottom-left-radius: 10px;
+  border-bottom-right-radius: 10px;
+}
+.header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  gap: 8px;
+}
+.brand {
+  font-weight: 800;
+  font-size: 1.15rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.header-actions {
+  display: flex;
+  gap: 8px;
+}
+.icon-btn {
+  border: 1px solid rgba(255,255,255,0.22);
+  background: rgba(255,255,255,0.08);
+  color: #fff;
+  border-radius: 12px;
+  padding: 7px 10px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.icon-btn.primary {
+  background: var(--yellow);
+  color: #1a241e;
+  border-color: var(--yellow);
+  font-weight: 700;
+}
+
+.container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 14px;
+}
+
+.winner-banner {
+  background: var(--green-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.winner-banner strong { color: var(--green-mid); }
+[data-theme="dark"] .winner-banner strong { color: var(--yellow); }
+
+.summary-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.chain-pill {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 10px;
+  text-align: center;
+}
+.chain-pill.cheapest {
+  background: var(--yellow-soft);
+  border-color: var(--yellow);
+}
+.chain-pill .cname { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+.chain-pill .ctotal { font-size: 1.05rem; font-weight: 800; margin-top: 2px; }
+.chain-pill .cmiss { font-size: 0.7rem; color: var(--muted); }
+
+.add-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.add-bar input {
+  flex: 1;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 1rem;
+}
+.btn {
+  border: none;
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-weight: 700;
+  cursor: pointer;
+  background: var(--green-dark);
+  color: #fff;
+}
+.btn.yellow { background: var(--yellow); color: #16241d; }
+.btn.soft { background: var(--green-soft); color: var(--text); }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: transform 0.08s ease;
+}
+.card:active { transform: scale(0.99); }
+.card.done { opacity: 0.56; text-decoration: line-through; }
+
+.card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 1rem;
+}
+.qty-badge {
+  background: var(--green-soft);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.price-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.price-chip {
+  font-size: 0.82rem;
+  border-radius: 10px;
+  padding: 4px 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+.price-chip.low {
+  background: var(--yellow-soft);
+  border-color: var(--yellow);
+  font-weight: 800;
+}
+
+.section-label {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin: 14px 4px 6px;
+}
+
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  inset-inline: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-around;
+  padding: 8px 6px;
+  z-index: 25;
+}
+.bottom-nav button {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.8rem;
+  padding: 6px 10px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.bottom-nav button.active {
+  background: var(--green-soft);
+  color: var(--green-mid);
+}
+[data-theme="dark"] .bottom-nav button.active { color: var(--yellow); }
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 40;
+}
+.modal-backdrop.open { display: flex; }
+.modal-sheet {
+  background: var(--surface);
+  width: 100%;
+  max-width: 720px;
+  max-height: 86vh;
+  overflow-y: auto;
+  border-top-left-radius: 22px;
+  border-top-right-radius: 22px;
+  padding: 18px;
+}
+textarea {
+  width: 100%;
+  min-height: 110px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--text);
+  padding: 10px;
+  font-family: inherit;
+}
+
+</style>
 </head>
 <body>
   <header class="awning-wrap">
@@ -18,6 +294,7 @@
       <div class="header-actions">
         <button class="icon-btn" id="btnShare" title="שיתוף רשימה">🔗</button>
         <button class="icon-btn" id="btnTheme" title="מצב כהה">🌙</button>
+        <button class="icon-btn" id="btnPhoto" title="הוספה מתמונה או מצלמה">📷</button>
         <button class="icon-btn primary" id="btnVoice" title="הוספה בקול">🎤</button>
       </div>
     </div>
@@ -91,15 +368,1114 @@
     </div>
   </div>
 
+  
+  <!-- Photo / Camera Add Modal -->
+  <div class="modal-backdrop" id="photoModal">
+    <div class="modal-sheet">
+      <div class="card-top">
+        <h3 style="margin:0">📷 הוספת מוצר מתמונה / מצלמה</h3>
+        <button class="btn soft" id="closePhoto">סגור</button>
+      </div>
+      <p style="font-size:0.85rem;color:var(--muted)">
+        צלם מוצר, מדף או ברקוד (או העלה תמונה מהגלריה). המערכת תסרוק ברקוד אוטומטית; לזיהוי חכם של שם המוצר והכמות אפשר להזין מפתח Gemini חינמי מ-Google AI Studio.
+      </p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <label class="btn yellow" style="cursor:pointer">
+          צלם עכשיו
+          <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
+        </label>
+        <label class="btn soft" style="cursor:pointer">
+          העלה מהגלריה
+          <input type="file" id="galleryInput" accept="image/*" hidden />
+        </label>
+      </div>
+      <div id="photoPreviewWrap" style="display:none;margin-bottom:10px">
+        <img id="photoPreview" alt="תצוגה מקדימה" style="width:100%;max-height:220px;object-fit:contain;border-radius:14px;border:1px solid var(--border);background:var(--bg)" />
+      </div>
+      <div id="photoStatus" style="font-size:0.84rem;font-weight:700;margin-bottom:8px"></div>
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <input id="photoNameInput" type="text" placeholder="שם המוצר (למשל: חלב תנובה 3%)" style="flex:1;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text)" />
+        <input id="photoQtyInput" type="number" step="0.5" min="0.5" value="1" style="width:74px;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text)" />
+      </div>
+      <input id="photoBarcodeInput" type="text" placeholder="ברקוד (מתמלא אוטומטית בסריקה)" style="width:100%;padding:9px;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text);margin-bottom:8px" />
+      <details style="margin-bottom:10px;font-size:0.82rem;color:var(--muted)">
+        <summary style="cursor:pointer;font-weight:700">הגדרת זיהוי חכם מתמונה (Gemini API Key — אופציונלי)</summary>
+        <input id="geminiKeyInput" type="password" placeholder="הדבק מפתח AIza... מ-aistudio.google.com" style="width:100%;margin-top:6px;padding:8px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text)" />
+      </details>
+      <button class="btn yellow" id="btnAddFromPhoto" style="width:100%">הוסף מוצר לרשימה</button>
+    </div>
+  </div>
+
   <script type="module">
-    import { matchProductInStore, detectCategory, normalizeHebrew } from './js/matcher.js';
-    import { evaluatePromotions } from './js/promo-engine.js';
-    import { compareCart } from './js/optimizer.js';
-    import { parseHebrewSentence, startHebrewVoiceRecognition } from './js/voice.js';
-    import { parseWhatsAppList, parseWhatsAppHistory } from './js/importers/whatsapp.js';
-    import { importFromAIAgent, exportForAIAgent } from './js/importers/ai-agents.js';
-    import { idbGet, idbPut } from './js/db.js';
-    import { getOrCreateListToken, CartSyncClient } from './js/sync.js';
+// === firebase-config.js ===
+// הדביקו כאן את ההגדרות מ-Firebase Console -> Project Settings -> Your apps (Web)
+// כל עוד apiKey ריק (""), האפליקציה תעבוד במצב מקומי בטלפון בלבד.
+
+const FIREBASE_CONFIG = {
+  apiKey: "",
+  authDomain: "",
+  projectId: "",
+  storageBucket: "",
+  messagingSenderId: "",
+  appId: ""
+};
+
+// === db.js ===
+// Lightweight IndexedDB wrapper for local price catalogs, promos, and offline sync ops.
+
+const DB_NAME = 'harish_smart_cart_db';
+const DB_VERSION = 1;
+
+let dbPromise = null;
+
+function openDb() {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains('catalogs')) db.createObjectStore('catalogs', { keyPath: 'chainId' });
+      if (!db.objectStoreNames.contains('promos')) db.createObjectStore('promos', { keyPath: 'chainId' });
+      if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'key' });
+      if (!db.objectStoreNames.contains('pending_ops')) db.createObjectStore('pending_ops', { keyPath: 'id', autoIncrement: true });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return dbPromise;
+}
+
+async function idbPut(store, value) {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, 'readwrite');
+    tx.objectStore(store).put(value);
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function idbGet(store, key) {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, 'readonly');
+    const req = tx.objectStore(store).get(key);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbGetAll(store) {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, 'readonly');
+    const req = tx.objectStore(store).getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbDelete(store, key) {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, 'readwrite');
+    tx.objectStore(store).delete(key);
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function queueOp(op) {
+  return idbPut('pending_ops', { ...op, ts: Date.now() });
+}
+
+async function flushQueue(sendFn) {
+  const ops = await idbGetAll('pending_ops');
+  for (const op of ops) {
+    try {
+      const ok = await sendFn(op);
+      if (ok) await idbDelete('pending_ops', op.id);
+    } catch {
+      break;
+    }
+  }
+}
+
+// === matcher.js ===
+// Hebrew product normalization & strict matching engine.
+// Designed to prevent false substring matches like "פרגית" matching "פרג".
+
+const STOP_WORDS = new Set(['של', 'עם', 'ללא', 'על', 'או', 'גם', 'ב', 'ה', 'ו', 'ל', 'מ', 'כ', 'ש']);
+
+// Explicit anti-confusion pairs (bidirectional word stems/tokens that must not match as substitutes)
+const FORBIDDEN_PAIRS = [
+  ['פרגית', 'פרג'],
+  ['פרגיות', 'פרג'],
+  ['חלב', 'שקדים'],
+  ['חלב', 'סויה'],
+  ['חלב', 'שיבולת'],
+  ['שמן', 'זית'],
+  ['אורז', 'מלא'],
+];
+
+const CATEGORY_MAP = [
+  { cat: 'פירות וירקות', icon: '🥦', words: ['עגבניה', 'עגבניות', 'מלפפון', 'מלפפונים', 'בצל', 'תפוח', 'בננה', 'גזר', 'פלפל', 'לימון', 'חסה', 'אבוקדו', 'תפוחי אדמה', 'קישוא', 'ירק'] },
+  { cat: 'חלב וביצים', icon: '🥛', words: ['חלב', 'גבינה', 'קוטג', 'יוגורט', 'חמאה', 'ביצים', 'ביצה', 'שמנת', 'לבן', 'דנונה', 'מעדן'] },
+  { cat: 'בשר, עוף ודגים', icon: '🍗', words: ['פרגית', 'פרגיות', 'עוף', 'חזה עוף', 'בשר', 'טחון', 'שניצל', 'דג', 'סלמון', 'טונה', 'נקניק', 'סטייק'] },
+  { cat: 'לחם ומאפים', icon: '🍞', words: ['לחם', 'פיתה', 'פיתות', 'לחמניה', 'לחמניות', 'חלה', 'בגט', 'טורטיה', 'עוגה'] },
+  { cat: 'יבשים ומזווה', icon: '🍝', words: ['פסטה', 'אורז', 'קמח', 'סוכר', 'מלח', 'שמן', 'קטשופ', 'רוטב', 'רסק', 'שימורים', 'תירס', 'עדשים', 'שעועית', 'פרג', 'קוסקוס'] },
+  { cat: 'משקאות', icon: '🥤', words: ['מים', 'קולה', 'מיץ', 'סודה', 'קפה', 'תה', 'שוקו', 'בירה', 'יין'] },
+  { cat: 'קפואים', icon: '🧊', words: ['קפוא', 'קפואה', 'אפונה', 'צ׳יפס', 'ציפס', 'גלידה', 'פיצה', 'בורקס'] },
+  { cat: 'ניקיון ופארם', icon: '🧴', words: ['סבון', 'שמפו', 'משחת שיניים', 'נייר טואלט', 'מגבונים', 'אבקת כביסה', 'אקונומיקה', 'כלים'] },
+];
+
+function normalizeHebrew(text = '') {
+  return String(text)
+    .toLowerCase()
+    .replace(/[\u0591-\u05C7]/g, '') // strip niqqud
+    .replace(/["'״׳`]/g, '')
+    .replace(/[^\u0590-\u05FFa-z0-9.%]+/g, ' ')
+    .trim()
+    .replace(/\s+/g, ' ');
+}
+
+function tokenize(text = '') {
+  const norm = normalizeHebrew(text);
+  if (!norm) return [];
+  return norm
+    .split(' ')
+    .map((t) => (t.length > 3 && /^[והבלמכש]/.test(t) ? t : t))
+    .filter((t) => t && !STOP_WORDS.has(t));
+}
+
+function detectCategory(name = '') {
+  const norm = normalizeHebrew(name);
+  const tokens = new Set(norm.split(' '));
+  for (const entry of CATEGORY_MAP) {
+    for (const w of entry.words) {
+      const wn = normalizeHebrew(w);
+      if (wn.includes(' ')) {
+        if (norm.includes(wn)) return { category: entry.cat, icon: entry.icon };
+      } else if (tokens.has(wn)) {
+        return { category: entry.cat, icon: entry.icon };
+      }
+    }
+  }
+  return { category: 'כללי', icon: '🛒' };
+}
+
+function parseSizeToBase(text = '') {
+  const s = String(text).toLowerCase().replace(/,/g, '.');
+  const kg = s.match(/(\d+(?:\.\d+)?)\s*(?:ק"ג|קג|קילו|kg)/);
+  if (kg) return { amount: parseFloat(kg[1]) * 1000, unit: 'g' };
+  const g = s.match(/(\d+(?:\.\d+)?)\s*(?:גרם|גר|ג'|g)(?=\s|$|[^\u0590-\u05FFa-z0-9])/);
+  if (g) return { amount: parseFloat(g[1]), unit: 'g' };
+  const l = s.match(/(\d+(?:\.\d+)?)\s*(?:ליטר|ל'|l)(?=\s|$|[^\u0590-\u05FFa-z0-9])/);
+  if (l) return { amount: parseFloat(l[1]) * 1000, unit: 'ml' };
+  const ml = s.match(/(\d+(?:\.\d+)?)\s*(?:מ"ל|מל|ml)/);
+  if (ml) return { amount: parseFloat(ml[1]), unit: 'ml' };
+  return null;
+}
+
+function hasForbiddenConflict(queryTokens, candidateTokens) {
+  const qSet = new Set(queryTokens);
+  const cSet = new Set(candidateTokens);
+  for (const [a, b] of FORBIDDEN_PAIRS) {
+    // Only reject when query asks for one side and candidate has the other side WITHOUT query's term
+    if (qSet.has(a) && !qSet.has(b) && cSet.has(b) && !cSet.has(a)) return true;
+    if (qSet.has(b) && !qSet.has(a) && cSet.has(a) && !cSet.has(b)) return true;
+  }
+  return false;
+}
+
+function exactWordMatch(queryToken, candTokens) {
+  // Exact match or Hebrew plural/construct suffix (e.g. פרגית <-> פרגיות, עגבניה <-> עגבניות)
+  for (const ct of candTokens) {
+    if (ct === queryToken) return 1.0;
+    if (queryToken === 'פרג' && ct.startsWith('פרגי')) return 0; // hard block
+    if (queryToken === 'פרגית' && ct === 'פרג') return 0; // hard block
+    if (
+      (queryToken.length >= 4 && ct === queryToken + 'ים') ||
+      (ct.length >= 4 && queryToken === ct + 'ים') ||
+      (queryToken.length >= 4 && ct === queryToken.replace(/ה$/, 'ות')) ||
+      (ct.length >= 4 && queryToken === ct.replace(/ה$/, 'ות')) ||
+      (queryToken.length >= 4 && ct === queryToken.replace(/ית$/, 'יות')) ||
+      (ct.length >= 4 && queryToken === ct.replace(/ית$/, 'יות'))
+    ) {
+      return 0.92;
+    }
+  }
+  return 0;
+}
+
+/**
+ * Matches a shopping list item against a store's product catalog.
+ * @param {object} item - { name, barcode, mode: 'generic'|'exact'|'barcode', overrideBarcode? }
+ * @param {Array} catalog - [{ itemCode, itemName, manufacturerName, price, unitQty, quantity, isWeighted }]
+ */
+function matchProductInStore(item, catalog = []) {
+  if (!catalog || catalog.length === 0) return { match: null, alternatives: [], matchType: 'none' };
+
+  // 1. User manual override
+  if (item.overrideBarcode) {
+    const forced = catalog.find((p) => String(p.itemCode) === String(item.overrideBarcode));
+    if (forced) {
+      return { match: forced, alternatives: findCheaperAlternatives(item, forced, catalog), matchType: 'override' };
+    }
+  }
+
+  // 2. Exact barcode match
+  if (item.barcode) {
+    const byCode = catalog.find((p) => String(p.itemCode) === String(item.barcode));
+    if (byCode) {
+      return { match: byCode, alternatives: findCheaperAlternatives(item, byCode, catalog), matchType: 'barcode' };
+    }
+  }
+
+  const qTokens = tokenize(item.name);
+  if (qTokens.length === 0) return { match: null, alternatives: [], matchType: 'none' };
+
+  const scored = [];
+  for (const prod of catalog) {
+    const fullText = `${prod.itemName || ''} ${prod.manufacturerName || ''}`;
+    const cTokens = tokenize(fullText);
+    if (cTokens.length === 0) continue;
+
+    if (hasForbiddenConflict(qTokens, cTokens)) continue;
+
+    let hitScore = 0;
+    let matchedCount = 0;
+    for (const qt of qTokens) {
+      const m = exactWordMatch(qt, cTokens);
+      if (m > 0) {
+        hitScore += m;
+        matchedCount++;
+      }
+    }
+
+    // Require strict coverage so unrelated items are never returned
+    const coverage = matchedCount / qTokens.length;
+    if (item.mode === 'generic') {
+      if (coverage < 1.0) continue;
+    } else {
+      if (coverage < (qTokens.length <= 2 ? 1.0 : 0.6)) continue;
+    }
+
+    const qSize = parseSizeToBase(item.name);
+    const pSize = parseSizeToBase(prod.unitQty || prod.itemName);
+    let sizeBonus = 0;
+    if (qSize && pSize && qSize.unit === pSize.unit) {
+      const ratio = Math.min(qSize.amount, pSize.amount) / Math.max(qSize.amount, pSize.amount);
+      sizeBonus = ratio * 0.25;
+    }
+
+    const score = hitScore / qTokens.length + sizeBonus;
+    scored.push({ prod, score });
+  }
+
+  if (scored.length === 0) {
+    return { match: null, alternatives: [], matchType: 'none' };
+  }
+
+  if (item.mode === 'generic') {
+    // Generic mode: pick cheapest matching product
+    scored.sort((a, b) => a.prod.price - b.prod.price || b.score - a.score);
+  } else {
+    // Exact mode: pick closest match (score desc), tie-break by cheaper price
+    scored.sort((a, b) => b.score - a.score || a.prod.price - b.prod.price);
+  }
+
+  const best = scored[0].prod;
+  const alternatives = scored
+    .map((s) => s.prod)
+    .filter((p) => p.itemCode !== best.itemCode)
+    .sort((a, b) => a.price - b.price)
+    .slice(0, 4);
+
+  return { match: best, alternatives, matchType: item.mode === 'generic' ? 'generic_cheapest' : 'similar' };
+}
+
+function findCheaperAlternatives(item, currentProd, catalog) {
+  const qTokens = tokenize(item.name);
+  if (qTokens.length === 0) return [];
+  const head = qTokens[0];
+  return catalog
+    .filter((p) => {
+      if (p.itemCode === currentProd.itemCode) return false;
+      if (p.price >= currentProd.price) return false;
+      const cTokens = tokenize(p.itemName);
+      if (hasForbiddenConflict(qTokens, cTokens)) return false;
+      return exactWordMatch(head, cTokens) > 0;
+    })
+    .sort((a, b) => a.price - b.price)
+    .slice(0, 3);
+}
+
+// === promo-engine.js ===
+// PromoFull evaluator following Israeli food price transparency rules:
+// - ClubId === 0 only (excludes club, coupon, credit card, Tav Zahav)
+// - Respects DaysOfWeek (1=Sunday..7=Saturday)
+// - Supports IsWeightedPromo
+// - Distinguishes active promotions vs quantity-upsell promotions ("ask user")
+
+function isClubEligible(promo) {
+  // Missing club field or 0 means open to all customers
+  if (promo.clubId === undefined || promo.clubId === null || promo.clubId === '') return true;
+  const clubs = Array.isArray(promo.clubId) ? promo.clubId : [promo.clubId];
+  return clubs.some((c) => Number(c) === 0);
+}
+
+function isExcludedByText(promo) {
+  const desc = String(promo.description || '');
+  return /(קופון|מועדון|כרטיס אשראי|תו זהב|שובר|לייף סטייל|שופרסל פלוס|אפליקציה בלבד)/.test(desc);
+}
+
+function isDayEligible(promo, date = new Date()) {
+  if (!promo.daysOfWeek || promo.daysOfWeek.length === 0) return true;
+  // JS getDay(): 0=Sun..6=Sat -> Israeli format: 1=Sun..7=Sat
+  const israeliDay = date.getDay() + 1;
+  return promo.daysOfWeek.map(Number).includes(israeliDay);
+}
+
+function isDateWindowEligible(promo, date = new Date()) {
+  const ts = date.getTime();
+  if (promo.startDate) {
+    const start = new Date(promo.startDate).getTime();
+    if (!Number.isNaN(start) && ts < start) return false;
+  }
+  if (promo.endDate) {
+    const end = new Date(promo.endDate).getTime();
+    if (!Number.isNaN(end) && ts > end) return false;
+  }
+  return true;
+}
+
+/**
+ * Computes effective line price and optional upsell promo suggestion.
+ * @param {object} params
+ * @param {number} params.unitPrice - regular price per unit/kg
+ * @param {number} params.qty - requested quantity
+ * @param {boolean} params.isWeighted - whether item is sold by weight
+ * @param {Array} params.promos - PromoFull entries linked to this itemCode
+ * @param {'ask'|'accept'|'decline'} params.promoChoice
+ * @param {Date} params.now
+ */
+function evaluatePromotions({
+  unitPrice,
+  qty = 1,
+  isWeighted = false,
+  promos = [],
+  promoChoice = 'ask',
+  now = new Date(),
+}) {
+  const baseTotal = round2(unitPrice * qty);
+  const eligible = (promos || []).filter(
+    (p) =>
+      isClubEligible(p) &&
+      !isExcludedByText(p) &&
+      isDayEligible(p, now) &&
+      isDateWindowEligible(p, now) &&
+      (!p.isWeightedPromo || isWeighted)
+  );
+
+  let bestActive = null; // applies to current qty
+  let bestUpsell = null; // requires higher qty
+
+  for (const p of eligible) {
+    const minQty = Number(p.minQty || 1);
+    const maxQty = Number(p.maxQty || Infinity);
+
+    const calcPromoTotal = (targetQty) => {
+      if (targetQty < minQty) return null;
+      const applicableQty = Math.min(targetQty, maxQty);
+      const bundleCount = Math.floor(applicableQty / minQty);
+      const remainder = round2(targetQty - bundleCount * minQty);
+
+      if (p.discountedPrice !== undefined && p.discountedPrice !== null && p.discountedPrice !== '') {
+        const promoPrice = Number(p.discountedPrice);
+        // Bundle total price vs discounted unit price
+        const bundleTotal =
+          p.rewardType === 'bundle'
+            ? bundleCount * promoPrice + remainder * unitPrice
+            : applicableQty * promoPrice + (targetQty - applicableQty) * unitPrice;
+        return round2(bundleTotal);
+      }
+      if (p.discountRate !== undefined && p.discountRate !== null && p.discountRate !== '') {
+        const rate = Number(p.discountRate); // e.g., 20 for 20%
+        const discountedUnits = bundleCount * minQty;
+        const discountedTotal = discountedUnits * unitPrice * (1 - rate / 100) + (targetQty - discountedUnits) * unitPrice;
+        return round2(discountedTotal);
+      }
+      return null;
+    };
+
+    if (qty >= minQty) {
+      const promoTotal = calcPromoTotal(qty);
+      if (promoTotal !== null && promoTotal < baseTotal) {
+        if (!bestActive || promoTotal < bestActive.total) {
+          bestActive = { promo: p, total: promoTotal, effectiveQty: qty, saved: round2(baseTotal - promoTotal) };
+        }
+      }
+    } else if (minQty > qty && promoChoice !== 'decline') {
+      const upsellTotal = calcPromoTotal(minQty);
+      const regularAtMin = round2(unitPrice * minQty);
+      if (upsellTotal !== null && upsellTotal < regularAtMin) {
+        const savingVsRegular = round2(regularAtMin - upsellTotal);
+        if (!bestUpsell || savingVsRegular > bestUpsell.savingVsRegular) {
+          bestUpsell = {
+            promo: p,
+            requiredQty: minQty,
+            totalAtRequiredQty: upsellTotal,
+            unitEffectivePrice: round2(upsellTotal / minQty),
+            savingVsRegular,
+          };
+        }
+      }
+    }
+  }
+
+  // If user accepted upsell promo, apply it at requiredQty
+  if (bestUpsell && promoChoice === 'accept') {
+    return {
+      total: bestUpsell.totalAtRequiredQty,
+      effectiveQty: bestUpsell.requiredQty,
+      appliedPromo: bestUpsell.promo,
+      upsellPromo: null,
+      regularTotal: round2(unitPrice * bestUpsell.requiredQty),
+      saved: bestUpsell.savingVsRegular,
+    };
+  }
+
+  if (bestActive) {
+    return {
+      total: bestActive.total,
+      effectiveQty: qty,
+      appliedPromo: bestActive.promo,
+      upsellPromo: bestUpsell && promoChoice === 'ask' ? bestUpsell : null,
+      regularTotal: baseTotal,
+      saved: bestActive.saved,
+    };
+  }
+
+  return {
+    total: baseTotal,
+    effectiveQty: qty,
+    appliedPromo: null,
+    upsellPromo: bestUpsell && promoChoice === 'ask' ? bestUpsell : null,
+    regularTotal: baseTotal,
+    saved: 0,
+  };
+}
+
+function round2(n) {
+  return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+}
+
+// === optimizer.js ===
+// Basket comparison & unit-price optimizer.
+// Rules:
+// - Each chain total = EXACT sum of displayed item prices (incl. applied promos)
+// - "כדאי לקנות ב..." compares ONLY items found in ALL compared chains, at equal qty
+// - Highlights lowest price in yellow even on tie or single chain
+// - Computes price per 100g / 100ml when package sizes differ
+
+
+function computePricePer100(price, sizeText) {
+  const parsed = parseSizeToBase(sizeText);
+  if (!parsed || parsed.amount <= 0) return null;
+  const per100 = round2((price / parsed.amount) * 100);
+  return {
+    value: per100,
+    label: parsed.unit === 'ml' ? `₪${per100.toFixed(2)} ל-100 מ"ל` : `₪${per100.toFixed(2)} ל-100 גרם`,
+    unit: parsed.unit,
+    amount: parsed.amount,
+  };
+}
+
+/**
+ * Computes totals, row highlights, common-item winner, and Hadera drive value.
+ * @param {Array} rows - [{ itemId, name, qty, chains: { [chainId]: { price, total, sizeText, manual? } | null } }]
+ * @param {Array} chainIds - chains to include in comparison
+ * @param {object} options - { haderaChainId, haderaDriveThresholdNis }
+ */
+function compareCart(rows, chainIds, options = {}) {
+  const haderaChainId = options.haderaChainId || 'osher_ad';
+  const threshold = Number(options.haderaDriveThresholdNis ?? 35);
+
+  const totals = {};
+  const missingCount = {};
+  const commonTotals = {};
+
+  for (const cid of chainIds) {
+    totals[cid] = 0;
+    missingCount[cid] = 0;
+    commonTotals[cid] = 0;
+  }
+
+  let commonItemsCount = 0;
+  const enrichedRows = rows.map((row) => {
+    const presentChains = chainIds.filter((cid) => row.chains[cid] && typeof row.chains[cid].total === 'number');
+    const inAll = presentChains.length === chainIds.length && chainIds.length > 0;
+    if (inAll) commonItemsCount++;
+
+    let minPrice = Infinity;
+    for (const cid of presentChains) {
+      const val = row.chains[cid].total;
+      totals[cid] = round2(totals[cid] + val);
+      if (inAll) commonTotals[cid] = round2(commonTotals[cid] + val);
+      if (val < minPrice) minPrice = val;
+    }
+    for (const cid of chainIds) {
+      if (!row.chains[cid]) missingCount[cid]++;
+    }
+
+    // Unit-price comparison (for differing package sizes)
+    const unitInfo = {};
+    let bestPer100 = Infinity;
+    for (const cid of presentChains) {
+      const cell = row.chains[cid];
+      const u = computePricePer100(cell.price ?? cell.total / (row.qty || 1), cell.sizeText || '');
+      if (u) {
+        unitInfo[cid] = u;
+        if (u.value < bestPer100) bestPer100 = u.value;
+      }
+    }
+
+    const highlights = {};
+    for (const cid of presentChains) {
+      // Always highlight lowest price in yellow — including ties or single available chain
+      highlights[cid] = row.chains[cid].total === minPrice;
+    }
+
+    const bestValueBySize = {};
+    for (const cid of Object.keys(unitInfo)) {
+      bestValueBySize[cid] = unitInfo[cid].value === bestPer100;
+    }
+
+    return { ...row, highlights, unitInfo, bestValueBySize, inAll };
+  });
+
+  // Determine winner on common items ONLY
+  let winner = null;
+  if (commonItemsCount > 0) {
+    let bestVal = Infinity;
+    const winners = [];
+    for (const cid of chainIds) {
+      if (commonTotals[cid] < bestVal) {
+        bestVal = commonTotals[cid];
+        winners.length = 0;
+        winners.push(cid);
+      } else if (commonTotals[cid] === bestVal) {
+        winners.push(cid);
+      }
+    }
+    winner = { chainIds: winners, total: bestVal, commonItemsCount };
+  }
+
+  // Optional Harish-vs-Hadera drive worthiness check
+  let haderaAdvice = null;
+  if (chainIds.includes(haderaChainId) && commonItemsCount > 0) {
+    const localChains = chainIds.filter((c) => c !== haderaChainId);
+    if (localChains.length > 0) {
+      const bestLocalVal = Math.min(...localChains.map((c) => commonTotals[c]));
+      const saving = round2(bestLocalVal - commonTotals[haderaChainId]);
+      haderaAdvice = {
+        saving,
+        threshold,
+        worthDriving: saving >= threshold,
+      };
+    }
+  }
+
+  return {
+    rows: enrichedRows,
+    totals,
+    missingCount,
+    commonTotals,
+    commonItemsCount,
+    winner,
+    haderaAdvice,
+  };
+}
+
+// === voice.js ===
+// Hebrew voice & natural-sentence splitter.
+// Example: "חלב, שתי חבילות פסטה וקילו עגבניות"
+// -> [{name:'חלב',qty:1,unit:'unit'}, {name:'פסטה',qty:2,unit:'pack'}, {name:'עגבניות',qty:1,unit:'kg'}]
+
+
+const HEB_NUMBERS = {
+  אחד: 1, אחת: 1,
+  שני: 2, שתי: 2, שניים: 2, שתיים: 2,
+  שלוש: 3, שלושה: 3,
+  ארבע: 4, ארבעה: 4,
+  חמש: 5, חמישה: 5,
+  שש: 6, שישה: 6,
+  שבע: 7, שבעה: 7,
+  שמונה: 8,
+  תשע: 9, תשעה: 9,
+  עשר: 10, עשרה: 10,
+  חצי: 0.5,
+  רבע: 0.25,
+};
+
+const UNIT_WORDS = {
+  קילו: 'kg', 'ק"ג': 'kg', קג: 'kg',
+  גרם: 'g',
+  ליטר: 'l',
+  חבילה: 'pack', חבילות: 'pack',
+  שקית: 'pack', שקיות: 'pack',
+  בקבוק: 'unit', בקבוקים: 'unit',
+  קרטון: 'unit', קרטונים: 'unit',
+  אריזה: 'pack', אריזות: 'pack',
+  יחידה: 'unit', יחידות: 'unit',
+  קופסה: 'unit', קופסאות: 'unit',
+};
+
+function parseHebrewSentence(sentence = '', source = 'voice') {
+  const cleaned = String(sentence)
+    .replace(/\r?\n/g, ',')
+    .replace(/[;•]+/g, ',')
+    .replace(/\s+ו(?=[א-ת])/g, ', ')
+    .trim();
+
+  if (!cleaned) return [];
+
+  const parts = cleaned
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  const results = [];
+  for (const raw of parts) {
+    // Strip polite prefixes
+    let part = raw.replace(/^(?:תוסיף|תוסיפי|צריך|צריכה|לקנות|תקנה|תקני)\s+/i, '').trim();
+    if (!part) continue;
+
+    const tokens = part.split(/\s+/);
+    let qty = 1;
+    let unit = 'unit';
+    let idx = 0;
+
+    // 1. Numeric or Hebrew number word
+    if (/^\d+(?:\.\d+)?$/.test(tokens[idx])) {
+      qty = parseFloat(tokens[idx]);
+      idx++;
+    } else if (HEB_NUMBERS[tokens[idx]] !== undefined) {
+      qty = HEB_NUMBERS[tokens[idx]];
+      idx++;
+    }
+
+    // 2. Optional unit word
+    if (tokens[idx] && UNIT_WORDS[tokens[idx]]) {
+      unit = UNIT_WORDS[tokens[idx]];
+      idx++;
+    }
+
+    // 3. Optional "של"
+    if (tokens[idx] === 'של') idx++;
+
+    const name = tokens.slice(idx).join(' ').trim();
+    if (!name || name.length < 2) continue;
+
+    const { category, icon } = detectCategory(name);
+    results.push({ name, qty, unit, category, icon, source, mode: 'generic' });
+  }
+
+  return results;
+}
+
+function startHebrewVoiceRecognition({ onResult, onError, onEnd }) {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    onError?.('הדפדפן אינו תומך בזיהוי קול מובנה');
+    return null;
+  }
+  const rec = new SpeechRecognition();
+  rec.lang = 'he-IL';
+  rec.continuous = false;
+  rec.interimResults = false;
+  rec.onresult = (e) => {
+    const transcript = e.results?.[0]?.[0]?.transcript || '';
+    onResult?.(transcript, parseHebrewSentence(transcript, 'voice'));
+  };
+  rec.onerror = (e) => onError?.(e.error || 'שגיאת מיקרופון');
+  rec.onend = () => onEnd?.();
+  rec.start();
+  return rec;
+}
+
+// === whatsapp.js ===
+// WhatsApp list & chat history (.txt) importer.
+// Parses forwarded shopping lists AND exported WhatsApp chat histories
+// to detect edits/cancellations and suggest a ready weekly cart from recurring buys.
+
+
+const WHATSAPP_LINE_RE = /^\[?(\d{1,2}[./]\d{1,2}[./]\d{2,4}),?\s+(\d{1,2}:\d{2}(?::\d{2})?)\]?\s*(?:-|\])?\s*([^:]+):\s*(.+)$/;
+const CANCEL_RE = /(?:תמחק|מחק|בטל|תבטל|אל תקנה|בלי|לא צריך|יש כבר|ירד מ|להוריד)\s+(.+)/;
+const REPLACE_RE = /(?:תוסיף|שים|קנה|צריך)?\s*(\d+)\s+(?:במקום|ולא)\s+\d+\s+(.+)/;
+const IGNORE_SYS_RE = /(הודעות ושיחות מוצפנות|מחקת הודעה זו|המדיה לא נכללה|<Media omitted>|נוספה לקבוצה)/i;
+
+/**
+ * Parses a forwarded WhatsApp list (plain lines, bullets, emojis, commas).
+ */
+function parseWhatsAppList(text = '') {
+  const lines = String(text)
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^[\s•\-*✓✔✅☑️🛒]+/, '').trim())
+    .filter(Boolean);
+
+  const items = [];
+  for (const line of lines) {
+    if (IGNORE_SYS_RE.test(line)) continue;
+    items.push(...parseHebrewSentence(line, 'whatsapp'));
+  }
+  return mergeDuplicates(items);
+}
+
+/**
+ * Parses an exported WhatsApp chat (.txt) to build:
+ *  - activeItems: current inferred list after edits/cancellations
+ *  - recurringCart: ready weekly cart ranked by frequency across messages
+ */
+function parseWhatsAppHistory(chatText = '') {
+  const lines = String(chatText).split(/\r?\n/);
+  const messages = [];
+  let current = null;
+
+  for (const raw of lines) {
+    const m = raw.match(WHATSAPP_LINE_RE);
+    if (m) {
+      if (current) messages.push(current);
+      current = { date: m[1], time: m[2], sender: m[3].trim(), text: m[4].trim() };
+    } else if (current && raw.trim()) {
+      current.text += ' ' + raw.trim();
+    }
+  }
+  if (current) messages.push(current);
+
+  const freq = new Map(); // canonicalName -> { name, count, totalQty, unit, category }
+  const active = new Map(); // canonicalName -> item
+
+  for (const msg of messages) {
+    if (IGNORE_SYS_RE.test(msg.text)) continue;
+
+    // 1. Check cancellations ("תמחק חלב" / "בלי עגבניות")
+    const cancelMatch = msg.text.match(CANCEL_RE);
+    if (cancelMatch) {
+      const targetNorm = normalizeHebrew(cancelMatch[1]);
+      for (const [key] of active) {
+        if (targetNorm.includes(key) || key.includes(targetNorm)) {
+          active.delete(key);
+        }
+      }
+      continue;
+    }
+
+    // 2. Check replacement ("2 במקום 1 חלב")
+    const repMatch = msg.text.match(REPLACE_RE);
+    if (repMatch) {
+      const newQty = Number(repMatch[1]);
+      const targetNorm = normalizeHebrew(repMatch[2]);
+      let updated = false;
+      for (const [key, val] of active) {
+        if (targetNorm.includes(key) || key.includes(targetNorm)) {
+          val.qty = newQty;
+          updated = true;
+        }
+      }
+      if (updated) continue;
+    }
+
+    // 3. Extract items from message
+    const extracted = parseHebrewSentence(msg.text, 'whatsapp');
+    for (const it of extracted) {
+      const key = normalizeHebrew(it.name);
+      if (!key || key.length < 2) continue;
+
+      active.set(key, { ...it });
+
+      const prev = freq.get(key) || {
+        name: it.name,
+        count: 0,
+        totalQty: 0,
+        unit: it.unit,
+        category: it.category || detectCategory(it.name).category,
+      };
+      prev.count += 1;
+      prev.totalQty += Number(it.qty || 1);
+      freq.set(key, prev);
+    }
+  }
+
+  const recurringCart = Array.from(freq.values())
+    .sort((a, b) => b.count - a.count)
+    .map((entry) => ({
+      name: entry.name,
+      qty: Math.max(1, Math.round(entry.totalQty / entry.count)),
+      unit: entry.unit,
+      category: entry.category,
+      frequency: entry.count,
+      source: 'whatsapp_history',
+    }));
+
+  return {
+    messageCount: messages.length,
+    activeItems: Array.from(active.values()),
+    recurringCart,
+  };
+}
+
+function mergeDuplicates(items) {
+  const map = new Map();
+  for (const it of items) {
+    const key = `${normalizeHebrew(it.name)}|${it.unit}`;
+    if (map.has(key)) {
+      map.get(key).qty += Number(it.qty || 1);
+    } else {
+      map.set(key, { ...it });
+    }
+  }
+  return Array.from(map.values());
+}
+
+// === ai-agents.js ===
+// Universal AI Agent Handoff importer/exporter.
+// Supports Gemini, Meta AI, and Instinct payloads using a single JSON schema.
+
+
+const VALID_SOURCES = new Set(['whatsapp', 'gemini', 'meta', 'instinct', 'manual', 'voice', 'recipe']);
+
+/**
+ * Accepts JSON string, object, or free text copied from Gemini / Meta AI / Instinct.
+ */
+function importFromAIAgent(rawInput, defaultSource = 'gemini') {
+  const fallbackSource = VALID_SOURCES.has(defaultSource) ? defaultSource : 'gemini';
+
+  if (typeof rawInput === 'object' && rawInput !== null) {
+    return normalizePayload(rawInput, fallbackSource);
+  }
+
+  const text = String(rawInput || '').trim();
+  if (!text) return [];
+
+  // Extract JSON block if wrapped in markdown fences
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const candidate = fenced ? fenced[1].trim() : text;
+
+  if (candidate.startsWith('{') || candidate.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(candidate);
+      return normalizePayload(parsed, fallbackSource);
+    } catch {
+      // fall through to free-text parsing
+    }
+  }
+
+  return parseHebrewSentence(text, fallbackSource);
+}
+
+function normalizePayload(payload, fallbackSource) {
+  const source = VALID_SOURCES.has(payload?.source) ? payload.source : fallbackSource;
+  const arr = Array.isArray(payload) ? payload : Array.isArray(payload?.items) ? payload.items : [];
+
+  return arr
+    .filter((x) => x && (x.name || x.item))
+    .map((x) => {
+      const name = String(x.name || x.item).trim();
+      const cat = x.category || detectCategory(name).category;
+      return {
+        name,
+        qty: Number(x.qty || x.quantity || 1) || 1,
+        unit: String(x.unit || 'unit'),
+        brand_pref: String(x.brand_pref || ''),
+        category: cat,
+        urgency: x.urgency === 'high' ? 'high' : 'normal',
+        source,
+      };
+    });
+}
+
+function exportForAIAgent(items = [], source = 'harish-smart-cart') {
+  return JSON.stringify(
+    {
+      schema: 'harish-cart/v1',
+      source,
+      exported_at: new Date().toISOString(),
+      items: items.map((it) => ({
+        name: it.name,
+        qty: Number(it.qty || 1),
+        unit: it.unit || 'unit',
+        category: it.category || 'כללי',
+        done: Boolean(it.done),
+      })),
+    },
+    null,
+    2
+  );
+}
+
+// === sync.js ===
+// Real-time shared-list sync client using Firebase Firestore (GitHub Pages edition).
+// Works 100% client-side with zero Cloudflare/server and automatic offline persistence.
+// Falls back cleanly to local-only mode if firebase-config.js is not filled in yet.
+
+
+function getOrCreateListToken() {
+  const params = new URLSearchParams(location.search);
+  let token = params.get('list') || localStorage.getItem('hsc_list_token');
+  if (!token) {
+    token = Array.from(crypto.getRandomValues(new Uint8Array(12)))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+    localStorage.setItem('hsc_list_token', token);
+    const url = new URL(location.href);
+    url.searchParams.set('list', token);
+    history.replaceState({}, '', url.toString());
+  } else {
+    localStorage.setItem('hsc_list_token', token);
+  }
+  return token;
+}
+
+class CartSyncClient {
+  constructor({ token, onState, onStatus }) {
+    this.token = token;
+    this.onState = onState;
+    this.onStatus = onStatus;
+    this.db = null;
+    this.fs = null;
+    this.unsub = null;
+    this.ready = false;
+  }
+
+  async start() {
+    if (!FIREBASE_CONFIG?.apiKey || !FIREBASE_CONFIG?.projectId) {
+      this.onStatus?.('local');
+      return;
+    }
+
+    try {
+      const [{ initializeApp }, fs] = await Promise.all([
+        import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),
+        import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js'),
+      ]);
+      const app = initializeApp(FIREBASE_CONFIG);
+      this.db = fs.getFirestore(app);
+      this.fs = fs;
+
+      // Enable IndexedDB offline persistence when supported
+      try {
+        await fs.enableIndexedDbPersistence(this.db);
+      } catch {
+        // Ignore multi-tab or unsupported persistence errors
+      }
+
+      this.ready = true;
+      this.onStatus?.(navigator.onLine ? 'online' : 'offline');
+
+      window.addEventListener('online', () => {
+        this.onStatus?.('online');
+        this.flush();
+      });
+      window.addEventListener('offline', () => this.onStatus?.('offline'));
+
+      const listRef = fs.doc(this.db, 'lists', this.token);
+      this.unsub = fs.onSnapshot(
+        listRef,
+        (snap) => {
+          if (!snap.exists()) return;
+          const data = snap.data();
+          this.onStatus?.('online');
+          this.onState?.({
+            items: Array.isArray(data.items) ? data.items : [],
+            overrides: Array.isArray(data.overrides) ? data.overrides : [],
+            manualPrices: Array.isArray(data.manualPrices) ? data.manualPrices : [],
+            settings: data.settings || {},
+          });
+        },
+        () => this.onStatus?.('offline')
+      );
+
+      await this.flush();
+    } catch {
+      this.onStatus?.('local');
+    }
+  }
+
+  stop() {
+    if (this.unsub) this.unsub();
+  }
+
+  async push(payload) {
+    if (!this.ready || !navigator.onLine) {
+      await queueOp({ payload });
+      return false;
+    }
+    try {
+      const { doc, getDoc, setDoc } = this.fs;
+      const listRef = doc(this.db, 'lists', this.token);
+      const snap = await getDoc(listRef);
+      const cur = snap.exists() ? snap.data() : { items: [], overrides: [], manualPrices: [] };
+
+      let items = Array.isArray(cur.items) ? [...cur.items] : [];
+      if (Array.isArray(payload.upserts)) {
+        for (const u of payload.upserts) {
+          const idx = items.findIndex((i) => i.id === u.id);
+          if (idx >= 0) items[idx] = { ...items[idx], ...u };
+          else items.unshift(u);
+        }
+      }
+      if (Array.isArray(payload.deletes)) {
+        const delSet = new Set(payload.deletes);
+        items = items.filter((i) => !delSet.has(i.id));
+      }
+
+      let overrides = Array.isArray(cur.overrides) ? [...cur.overrides] : [];
+      if (Array.isArray(payload.overrides)) {
+        for (const ov of payload.overrides) {
+          const idx = overrides.findIndex((x) => x.item_id === ov.item_id && x.chain_id === ov.chain_id);
+          if (idx >= 0) overrides[idx] = ov;
+          else overrides.push(ov);
+        }
+      }
+
+      let manualPrices = Array.isArray(cur.manualPrices) ? [...cur.manualPrices] : [];
+      if (Array.isArray(payload.manualPrices)) {
+        for (const mp of payload.manualPrices) {
+          const idx = manualPrices.findIndex((x) => x.chain_id === mp.chain_id && x.item_key === mp.item_key);
+          if (idx >= 0) manualPrices[idx] = mp;
+          else manualPrices.push(mp);
+        }
+      }
+
+      await setDoc(
+        listRef,
+        {
+          items,
+          overrides,
+          manualPrices,
+          updated_at: new Date().toISOString(),
+        },
+        { merge: true }
+      );
+      this.onStatus?.('online');
+      return true;
+    } catch {
+      await queueOp({ payload });
+      this.onStatus?.('offline');
+      return false;
+    }
+  }
+
+  async flush() {
+    if (!this.ready || !navigator.onLine) return;
+    await flushQueue(async (op) => this.push(op.payload));
+  }
+}
+
+// === app ===
+
 
     const CHAINS = [
       { id: 'shufersal', name: 'שופרסל דיל', branch: 'דרך ארץ 2, חריש' },
@@ -348,6 +1724,7 @@
           <button class="btn soft" id="closeDetailBtn">סגור</button>
         </div>
         <p style="color:var(--muted);font-size:0.86rem">מחלקה: ${it.category} • כמות: ${it.qty}</p>
+        ${it.imageThumb ? `<img src="${it.imageThumb}" alt="${it.name}" style="width:100%;max-height:190px;object-fit:contain;border-radius:12px;border:1px solid var(--border);margin-bottom:8px;background:var(--bg)" />` : ''}
         <div style="margin:10px 0">${chainRows}</div>
         <div class="card" style="cursor:default">
           <strong style="font-size:0.86rem">מחיר ידני — סופר סטור חריש (ליחידה)</strong>
@@ -453,7 +1830,115 @@
           const type = inp.dataset.kind;
           const status = document.getElementById('uploadStatus');
           status.textContent = `מעבד ${file.name}…`;
-          const worker = new Worker('./js/price-worker.js');
+          const workerBlob = new Blob([`// Web Worker: parses Israeli PriceFull / PromoFull XML files off the main thread.
+// Supports both raw XML and gzip-compressed (.gz) files via DecompressionStream.
+
+self.onmessage = async (event) => {
+  const { type, file, url, chainId } = event.data || {};
+  try {
+    let xmlText = '';
+    if (file) {
+      xmlText = await readMaybeGzip(file);
+    } else if (url) {
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error(\`HTTP \${resp.status}\`);
+      const blob = await resp.blob();
+      xmlText = await readMaybeGzip(blob);
+    } else {
+      throw new Error('לא התקבל קובץ או כתובת');
+    }
+
+    if (type === 'price') {
+      const items = parsePriceFullXml(xmlText);
+      self.postMessage({ ok: true, chainId, type, count: items.length, items });
+    } else if (type === 'promo') {
+      const promos = parsePromoFullXml(xmlText);
+      self.postMessage({ ok: true, chainId, type, count: promos.length, promos });
+    } else {
+      throw new Error('סוג קובץ לא מוכר');
+    }
+  } catch (err) {
+    self.postMessage({ ok: false, chainId, type, error: String(err?.message || err) });
+  }
+};
+
+async function readMaybeGzip(blob) {
+  const buf = await blob.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  const isGzip = bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b;
+  if (isGzip && typeof DecompressionStream !== 'undefined') {
+    const ds = new DecompressionStream('gzip');
+    const decompressed = new Response(new Blob([buf]).stream().pipeThrough(ds));
+    return await decompressed.text();
+  }
+  return new TextDecoder('utf-8').decode(buf);
+}
+
+function tagVal(block, tag) {
+  const m = block.match(new RegExp(\`<\${tag}>([\\s\\S]*?)<\\/\${tag}>\`, 'i'));
+  return m ? m[1].trim() : '';
+}
+
+function parsePriceFullXml(xml) {
+  const items = [];
+  const re = /<Item>([\s\S]*?)<\/Item>/gi;
+  let m;
+  while ((m = re.exec(xml)) !== null) {
+    const block = m[1];
+    const price = parseFloat(tagVal(block, 'ItemPrice'));
+    if (!Number.isFinite(price)) continue;
+    items.push({
+      itemCode: tagVal(block, 'ItemCode'),
+      itemName: tagVal(block, 'ItemName'),
+      manufacturerName: tagVal(block, 'ManufacturerName'),
+      unitQty: tagVal(block, 'UnitQty') || tagVal(block, 'UnitOfMeasure'),
+      quantity: parseFloat(tagVal(block, 'Quantity')) || 1,
+      isWeighted: tagVal(block, 'bIsWeighted') === '1',
+      price,
+      priceUpdateDate: tagVal(block, 'PriceUpdateDate'),
+    });
+  }
+  return items;
+}
+
+function parsePromoFullXml(xml) {
+  const promos = [];
+  const re = /<Promotion>([\s\S]*?)<\/Promotion>/gi;
+  let m;
+  while ((m = re.exec(xml)) !== null) {
+    const block = m[1];
+    const itemCodes = [];
+    const itemRe = /<ItemCode>([\s\S]*?)<\/ItemCode>/gi;
+    let im;
+    while ((im = itemRe.exec(block)) !== null) {
+      itemCodes.push(im[1].trim());
+    }
+    const clubRaw = tagVal(block, 'ClubId');
+    const daysRaw = tagVal(block, 'PromotionDays') || '';
+    const daysOfWeek = [];
+    for (let i = 0; i < daysRaw.length && i < 7; i++) {
+      if (daysRaw[i] === '1') daysOfWeek.push(i + 1);
+    }
+    promos.push({
+      promotionId: tagVal(block, 'PromotionId'),
+      description: tagVal(block, 'PromotionDescription'),
+      startDate: tagVal(block, 'PromotionStartDate'),
+      endDate: tagVal(block, 'PromotionEndDate'),
+      minQty: parseFloat(tagVal(block, 'MinQty')) || 1,
+      maxQty: parseFloat(tagVal(block, 'MaxQty')) || Infinity,
+      discountRate: tagVal(block, 'DiscountRate'),
+      discountedPrice: tagVal(block, 'DiscountedPrice'),
+      isWeightedPromo: tagVal(block, 'IsWeightedPromo') === '1',
+      clubId: clubRaw === '' ? 0 : Number(clubRaw),
+      rewardType: tagVal(block, 'RewardType') === '1' ? 'discount' : 'bundle',
+      daysOfWeek,
+      itemCodes,
+    });
+  }
+  return promos;
+}
+`], { type: 'application/javascript' });
+          const worker = new Worker(URL.createObjectURL(workerBlob));
           worker.onmessage = async (ev) => {
             if (!ev.data.ok) {
               status.textContent = `שגיאה: ${ev.data.error}`;
@@ -545,14 +2030,154 @@
       document.getElementById('importText').value = await file.text();
     };
 
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+    // single-file mode: no external sw.js required
     if (new URLSearchParams(location.search).get('voice') === '1') {
       setTimeout(() => document.getElementById('btnVoice').click(), 300);
     }
 
+
+    // === Photo / Camera product recognition ===
+    let lastPhotoThumb = '';
+    const photoModalEl = document.getElementById('photoModal');
+    const photoStatusEl = document.getElementById('photoStatus');
+    const geminiKeyEl = document.getElementById('geminiKeyInput');
+    if (geminiKeyEl) {
+      geminiKeyEl.value = localStorage.getItem('hsc_gemini_key') || '';
+      geminiKeyEl.onchange = () => localStorage.setItem('hsc_gemini_key', geminiKeyEl.value.trim());
+    }
+
+    document.getElementById('btnPhoto').onclick = () => {
+      photoStatusEl.textContent = '';
+      photoModalEl.classList.add('open');
+    };
+    document.getElementById('closePhoto').onclick = () => photoModalEl.classList.remove('open');
+
+    async function makeThumbnail(file, maxSide = 320) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.width * scale));
+          c.height = Math.max(1, Math.round(img.height * scale));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url);
+          resolve(c.toDataURL('image/jpeg', 0.72));
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); resolve(''); };
+        img.src = url;
+      });
+    }
+
+    async function handleSelectedPhoto(file) {
+      if (!file) return;
+      photoStatusEl.textContent = 'מעבד תמונה…';
+      lastPhotoThumb = await makeThumbnail(file, 360);
+      const prev = document.getElementById('photoPreview');
+      prev.src = lastPhotoThumb;
+      document.getElementById('photoPreviewWrap').style.display = 'block';
+
+      // 1) Try native BarcodeDetector on the image
+      let foundBarcode = '';
+      if ('BarcodeDetector' in window) {
+        try {
+          const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'qr_code'] });
+          const bmp = await createImageBitmap(file);
+          const codes = await det.detect(bmp);
+          if (codes?.length) {
+            foundBarcode = codes[0].rawValue || '';
+            document.getElementById('photoBarcodeInput').value = foundBarcode;
+            // Lookup barcode in loaded local catalogs
+            for (const c of CHAINS) {
+              const hit = (state.catalogs[c.id] || []).find((p) => String(p.itemCode) === String(foundBarcode));
+              if (hit) {
+                document.getElementById('photoNameInput').value = hit.itemName;
+                photoStatusEl.textContent = `זוהה ברקוד ${foundBarcode}: ${hit.itemName}`;
+                return;
+              }
+            }
+          }
+        } catch {}
+      }
+
+      // 2) Optional Gemini vision identification if user saved an API key
+      const apiKey = (localStorage.getItem('hsc_gemini_key') || '').trim();
+      if (apiKey && lastPhotoThumb) {
+        try {
+          photoStatusEl.textContent = 'מזהה מוצר מתמונה עם Gemini…';
+          const base64 = lastPhotoThumb.split(',')[1];
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: 'זהה את המוצר שבתמונה לרשימת קניות בעברית. החזר JSON בלבד בפורמט: {"name":"שם מוצר קצר","qty":1}' },
+                  { inline_data: { mime_type: 'image/jpeg', data: base64 } }
+                ]
+              }]
+            })
+          });
+          const data = await resp.json();
+          const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const m = txt.match(/\{[\s\S]*\}/);
+          if (m) {
+            const obj = JSON.parse(m[0]);
+            if (obj.name) document.getElementById('photoNameInput').value = obj.name;
+            if (obj.qty) document.getElementById('photoQtyInput').value = obj.qty;
+            photoStatusEl.textContent = `זוהה אוטומטית: ${obj.name}`;
+            return;
+          }
+        } catch {}
+      }
+
+      photoStatusEl.textContent = foundBarcode
+        ? `נסרק ברקוד ${foundBarcode} — מלא שם מוצר והוסף.`
+        : 'התמונה נטענה! כתוב שם מוצר (או הוסף מפתח Gemini לזיהוי אוטומטי).';
+    }
+
+    document.getElementById('cameraInput').onchange = (e) => handleSelectedPhoto(e.target.files?.[0]);
+    document.getElementById('galleryInput').onchange = (e) => handleSelectedPhoto(e.target.files?.[0]);
+
+    document.getElementById('btnAddFromPhoto').onclick = () => {
+      const name = document.getElementById('photoNameInput').value.trim();
+      const qty = parseFloat(document.getElementById('photoQtyInput').value) || 1;
+      const barcode = document.getElementById('photoBarcodeInput').value.trim();
+      if (!name) {
+        photoStatusEl.textContent = 'נא להזין שם מוצר.';
+        return;
+      }
+      const meta = detectCategory(name);
+      const item = {
+        id: 'it_' + Math.random().toString(36).slice(2, 10),
+        name,
+        qty,
+        unit: 'unit',
+        barcode: barcode || null,
+        category: meta.category,
+        icon: meta.icon,
+        mode: barcode ? 'barcode' : 'generic',
+        done: 0,
+        promo_choice: 'ask',
+        source: 'photo',
+        imageThumb: lastPhotoThumb || '',
+      };
+      state.items.unshift(item);
+      persistLocal();
+      sync.push({ upserts: [item] });
+      document.getElementById('photoNameInput').value = '';
+      document.getElementById('photoBarcodeInput').value = '';
+      document.getElementById('photoPreviewWrap').style.display = 'none';
+      lastPhotoThumb = '';
+      photoModalEl.classList.remove('open');
+      render();
+    };
+
     loadLocalCatalogs();
     sync.start();
     render();
-  </script>
+  
+</script>
 </body>
 </html>
