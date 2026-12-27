@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>עגלה חכמה חריש — v1.1</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./css/app.css" />
+</head>
+<body>
+  <header class="awning-wrap">
+    <div class="awning-stripes"></div>
+    <div class="header-row">
+      <div class="brand">
+        <span>🛒 עגלה חכמה חריש</span>
+        <span id="syncBadge" style="font-size:0.72rem;background:rgba(255,255,255,0.16);padding:2px 8px;border-radius:999px">מקומי</span>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="btnShare" title="שיתוף רשימה">🔗</button>
+        <button class="icon-btn" id="btnTheme" title="מצב כהה">🌙</button>
+        <button class="icon-btn primary" id="btnVoice" title="הוספה בקול">🎤</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="winner-banner" id="winnerBanner">
+      <span>טוען השוואת סלים…</span>
+      <button class="btn soft" id="btnToggleGroup">לפי מחלקה</button>
+    </div>
+
+    <div class="summary-strip" id="summaryStrip"></div>
+
+    <form class="add-bar" id="addForm">
+      <input id="itemInput" type="text" placeholder="הוסף מוצר, משפט חופשי או ברקוד…" />
+      <button class="btn yellow" type="submit">הוסף</button>
+    </form>
+
+    <div id="activeList"></div>
+    <div class="section-label" id="doneHeader" style="display:none">בוצע</div>
+    <div id="doneList"></div>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="active" data-tab="list">רשימה</button>
+    <button data-tab="import">ייבוא חכם</button>
+    <button data-tab="stores">מחירונים וסניפים</button>
+  </nav>
+
+  <!-- Smart Import Modal -->
+  <div class="modal-backdrop" id="importModal">
+    <div class="modal-sheet">
+      <div class="card-top">
+        <h3 style="margin:0">ייבוא מווצאפ / סוכני AI</h3>
+        <button class="btn soft" id="closeImport">סגור</button>
+      </div>
+      <p style="font-size:0.86rem;color:var(--muted)">
+        הדבק רשימה מווצאפ, פלט JSON מ-Gemini / Meta AI / Instinct, או טען קובץ שיחת ווצאפ (.txt) לבניית סל שבועי מוכן.
+      </p>
+      <textarea id="importText" placeholder="לדוגמה: חלב, שתי חבילות פסטה וקילו עגבניות — או JSON מסוכן AI…"></textarea>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <button class="btn yellow" id="btnParseList">זהה והוסף רשימה</button>
+        <button class="btn" id="btnParseChat">נתח כהיסטוריית ווצאפ</button>
+        <label class="btn soft" style="cursor:pointer">
+          טען קובץ .txt
+          <input type="file" id="waFileInput" accept=".txt" hidden />
+        </label>
+        <button class="btn soft" id="btnExportJson">ייצא JSON ל-AI</button>
+      </div>
+      <div id="importPreview" style="margin-top:12px;font-size:0.86rem"></div>
+    </div>
+  </div>
+
+  <!-- Details Sheet -->
+  <div class="modal-backdrop" id="detailModal">
+    <div class="modal-sheet" id="detailContent"></div>
+  </div>
+
+  <!-- Stores / Manual XML Upload & Super Store Modal -->
+  <div class="modal-backdrop" id="storesModal">
+    <div class="modal-sheet">
+      <div class="card-top">
+        <h3 style="margin:0">מחירונים וסניפים — חריש והסביבה</h3>
+        <button class="btn soft" id="closeStores">סגור</button>
+      </div>
+      <p style="font-size:0.84rem;color:var(--muted)">
+        המחירים נשמרים בטלפון (IndexedDB). טענו קובצי <code>PriceFull</code> / <code>PromoFull</code> (.xml או .gz) מכל רשת. לסופר סטור חריש הזינו מחירים ידנית מתוך קבלות.
+      </p>
+      <div id="storesList"></div>
+      <div id="uploadStatus" style="margin-top:10px;font-size:0.85rem;font-weight:700"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { matchProductInStore, detectCategory, normalizeHebrew } from './js/matcher.js';
+    import { evaluatePromotions } from './js/promo-engine.js';
+    import { compareCart } from './js/optimizer.js';
+    import { parseHebrewSentence, startHebrewVoiceRecognition } from './js/voice.js';
+    import { parseWhatsAppList, parseWhatsAppHistory } from './js/importers/whatsapp.js';
+    import { importFromAIAgent, exportForAIAgent } from './js/importers/ai-agents.js';
+    import { idbGet, idbPut } from './js/db.js';
+    import { getOrCreateListToken, CartSyncClient } from './js/sync.js';
+
+    const CHAINS = [
+      { id: 'shufersal', name: 'שופרסל דיל', branch: 'דרך ארץ 2, חריש' },
+      { id: 'kt', name: 'KT מרקט', branch: 'חריש' },
+      { id: 'victory', name: 'ויקטורי', branch: 'ספיר 1, חריש' },
+      { id: 'maayan2000', name: 'מעיין 2000', branch: 'התאנה 19, חריש' },
+      { id: 'osher_ad', name: 'אושר עד חדרה', branch: 'המסגר 22, חדרה', regional: true },
+      { id: 'super_store', name: 'סופר סטור', branch: 'דרך ארץ 40, חריש (ידני)', manual: true },
+    ];
+
+    const DEMO_PRICES = {
+      'חלב 3%': { shufersal: { price: 7.2, total: 14.4, sizeText: '1 ליטר' }, kt: { price: 6.9, total: 13.8, sizeText: '1 ליטר' }, victory: { price: 7.1, total: 14.2, sizeText: '1 ליטר' }, maayan2000: { price: 6.8, total: 13.6, sizeText: '1 ליטר' }, osher_ad: { price: 6.6, total: 13.2, sizeText: '1 ליטר' } },
+      'פסטה': { shufersal: { price: 6.9, total: 13.8, sizeText: '500 גרם' }, kt: { price: 5.9, total: 11.8, sizeText: '500 גרם' }, victory: { price: 6.0, total: 12.0, sizeText: '500 גרם' }, maayan2000: { price: 5.45, total: 10.9, sizeText: '500 גרם' }, osher_ad: { price: 4.9, total: 9.8, sizeText: '500 גרם' } },
+      'עגבניות': { shufersal: { price: 8.9, total: 8.9, sizeText: '1 ק"ג' }, kt: { price: 6.9, total: 6.9, sizeText: '1 ק"ג' }, victory: { price: 7.9, total: 7.9, sizeText: '1 ק"ג' }, maayan2000: { price: 7.5, total: 7.5, sizeText: '1 ק"ג' }, osher_ad: { price: 6.5, total: 6.5, sizeText: '1 ק"ג' } },
+    };
+
+    const state = {
+      items: JSON.parse(localStorage.getItem('hsc_items_v11') || 'null') || [
+        { id: 'd1', name: 'חלב 3%', qty: 2, unit: 'unit', category: 'חלב וביצים', icon: '🥛', done: 0, mode: 'generic', promo_choice: 'ask' },
+        { id: 'd2', name: 'פסטה', qty: 2, unit: 'pack', category: 'יבשים ומזווה', icon: '🍝', done: 0, mode: 'generic', promo_choice: 'ask' },
+        { id: 'd3', name: 'עגבניות', qty: 1, unit: 'kg', category: 'פירות וירקות', icon: '🥦', done: 0, mode: 'generic', promo_choice: 'ask' },
+      ],
+      overrides: JSON.parse(localStorage.getItem('hsc_overrides_v11') || '{}'),
+      manualPrices: JSON.parse(localStorage.getItem('hsc_manual_v11') || '{}'),
+      catalogs: {},
+      promos: {},
+      catalogDates: {},
+      sortByCategory: localStorage.getItem('hsc_group') !== '0',
+      dark: localStorage.getItem('hsc_dark') === '1',
+    };
+
+    if (state.dark) document.documentElement.setAttribute('data-theme', 'dark');
+
+    const token = getOrCreateListToken();
+    const sync = new CartSyncClient({
+      token,
+      onStatus: (s) => {
+        const badge = document.getElementById('syncBadge');
+        badge.textContent = s === 'online' ? 'מסונכרן' : s === 'offline' ? 'אופליין' : 'מקומי';
+      },
+      onState: (data) => {
+        if (Array.isArray(data.items) && data.items.length > 0) {
+          state.items = data.items.map((i) => ({ ...i, icon: detectCategory(i.name).icon }));
+          persistLocal();
+        }
+        if (Array.isArray(data.overrides)) {
+          for (const ov of data.overrides) {
+            state.overrides[`${ov.item_id}|${ov.chain_id}`] = ov.selected_barcode;
+          }
+        }
+        if (Array.isArray(data.manualPrices)) {
+          for (const mp of data.manualPrices) {
+            state.manualPrices[`${mp.chain_id}|${mp.item_key}`] = mp;
+          }
+        }
+        render();
+      },
+    });
+
+    function persistLocal() {
+      localStorage.setItem('hsc_items_v11', JSON.stringify(state.items));
+      localStorage.setItem('hsc_overrides_v11', JSON.stringify(state.overrides));
+      localStorage.setItem('hsc_manual_v11', JSON.stringify(state.manualPrices));
+    }
+
+    async function loadLocalCatalogs() {
+      for (const c of CHAINS) {
+        if (c.manual) continue;
+        const cat = await idbGet('catalogs', c.id);
+        const pr = await idbGet('promos', c.id);
+        if (cat?.items) {
+          state.catalogs[c.id] = cat.items;
+          state.catalogDates[c.id] = cat.updatedAt || '';
+        }
+        if (pr?.promos) state.promos[c.id] = pr.promos;
+      }
+      render();
+    }
+
+    function resolveItemAcrossChains(item) {
+      const chains = {};
+      const matchMeta = {};
+      for (const c of CHAINS) {
+        if (c.manual) {
+          const key = normalizeHebrew(item.name);
+          const mp = state.manualPrices[`${c.id}|${key}`];
+          chains[c.id] = mp ? { price: mp.price, total: +(mp.price * item.qty).toFixed(2), sizeText: mp.unit || '', manual: true } : null;
+          continue;
+        }
+        const catalog = state.catalogs[c.id];
+        if (catalog && catalog.length > 0) {
+          const overrideBarcode = state.overrides[`${item.id}|${c.id}`];
+          const m = matchProductInStore({ ...item, overrideBarcode }, catalog);
+          matchMeta[c.id] = m;
+          if (!m.match) {
+            chains[c.id] = null;
+            continue;
+          }
+          const linkedPromos = (state.promos[c.id] || []).filter((p) => p.itemCodes?.includes(m.match.itemCode));
+          const ev = evaluatePromotions({
+            unitPrice: m.match.price,
+            qty: item.qty,
+            isWeighted: m.match.isWeighted,
+            promos: linkedPromos,
+            promoChoice: item.promo_choice || 'ask',
+          });
+          chains[c.id] = {
+            price: m.match.price,
+            total: ev.total,
+            sizeText: m.match.unitQty || m.match.itemName,
+            appliedPromo: ev.appliedPromo,
+            upsellPromo: ev.upsellPromo,
+            saved: ev.saved,
+          };
+        } else {
+          // Fallback demo prices so the app is immediately testable before XML upload
+          const demo = DEMO_PRICES[item.name]?.[c.id];
+          chains[c.id] = demo ? { ...demo, total: +(demo.price * item.qty).toFixed(2) } : null;
+        }
+      }
+      return { chains, matchMeta };
+    }
+
+    function render() {
+      const active = state.items.filter((i) => !i.done);
+      const done = state.items.filter((i) => i.done);
+
+      const resolved = new Map();
+      const rows = active.map((it) => {
+        const r = resolveItemAcrossChains(it);
+        resolved.set(it.id, r);
+        return { itemId: it.id, name: it.name, qty: it.qty, chains: r.chains };
+      });
+
+      const hasManualSuperStore = active.some((it) => resolved.get(it.id)?.chains?.super_store);
+      const compareChainIds = CHAINS.map((c) => c.id).filter((id) => id !== 'super_store' || hasManualSuperStore);
+      const cmp = compareCart(rows, compareChainIds, { haderaChainId: 'osher_ad', haderaDriveThresholdNis: 35 });
+
+      const banner = document.getElementById('winnerBanner');
+      if (cmp.winner) {
+        const names = cmp.winner.chainIds.map((id) => CHAINS.find((c) => c.id === id)?.name || id).join(', ');
+        const haderaNote = cmp.haderaAdvice
+          ? cmp.haderaAdvice.worthDriving
+            ? ` • משתלם לחדרה (חיסכון ₪${cmp.haderaAdvice.saving.toFixed(2)})`
+            : ` • פער לחדרה ₪${cmp.haderaAdvice.saving.toFixed(2)}`
+          : '';
+        banner.querySelector('span').innerHTML = `כדאי לקנות ב: <strong>${names}</strong> (₪${cmp.winner.total.toFixed(2)} ל-${cmp.winner.commonItemsCount} מוצרים משותפים)${haderaNote}`;
+      } else {
+        banner.querySelector('span').textContent = 'הוסיפו מוצרים להשוואה או טענו מחירונים בלשונית "מחירונים וסניפים"';
+      }
+
+      document.getElementById('btnToggleGroup').textContent = state.sortByCategory ? 'רשימה רגילה' : 'לפי מחלקה';
+
+      document.getElementById('summaryStrip').innerHTML = compareChainIds.map((cid) => {
+        const c = CHAINS.find((x) => x.id === cid);
+        const isWin = cmp.winner?.chainIds?.includes(cid);
+        return `<div class="chain-pill ${isWin ? 'cheapest' : ''}">
+          <div class="cname">${c.name}</div>
+          <div class="ctotal">₪${(cmp.totals[cid] || 0).toFixed(2)}</div>
+          <div class="cmiss">${cmp.missingCount[cid] ? `חסרים ${cmp.missingCount[cid]}` : 'סל מלא'}</div>
+        </div>`;
+      }).join('');
+
+      const groups = state.sortByCategory
+        ? Object.entries(active.reduce((acc, it) => { (acc[it.category || 'כללי'] ||= []).push(it); return acc; }, {}))
+        : [['', active]];
+
+      document.getElementById('activeList').innerHTML = groups.map(([cat, list]) => {
+        const head = cat ? `<div class="section-label">${cat}</div>` : '';
+        const cards = list.map((it) => {
+          const r = resolved.get(it.id);
+          const rowCmp = cmp.rows.find((x) => x.itemId === it.id);
+          const chips = compareChainIds.filter((cid) => r.chains[cid]).map((cid) => {
+            const c = CHAINS.find((x) => x.id === cid);
+            const low = rowCmp?.highlights?.[cid];
+            const man = r.chains[cid].manual ? ' (ידני)' : '';
+            return `<span class="price-chip ${low ? 'low' : ''}">${c.name}: ₪${r.chains[cid].total.toFixed(2)}${man}</span>`;
+          }).join('');
+          return `<div class="card" data-id="${it.id}">
+            <div class="card-top">
+              <div class="card-title"><span>${it.icon || '🛒'}</span><span>${it.name}</span></div>
+              <div style="display:flex;gap:6px;align-items:center">
+                <span class="qty-badge">${it.qty} ${it.unit === 'kg' ? 'ק״ג' : it.unit === 'pack' ? 'חב׳' : 'יח׳'}</span>
+                <button class="btn soft" data-detail="${it.id}" style="padding:4px 8px;font-size:0.78rem">פרטים</button>
+              </div>
+            </div>
+            ${chips ? `<div class="price-row">${chips}</div>` : `<div style="font-size:0.78rem;color:var(--muted);margin-top:6px">אין עדיין התאמה במחירון</div>`}
+          </div>`;
+        }).join('');
+        return head + cards;
+      }).join('');
+
+      document.getElementById('doneHeader').style.display = done.length ? 'block' : 'none';
+      document.getElementById('doneList').innerHTML = done.map((it) => `
+        <div class="card done" data-id="${it.id}">
+          <div class="card-top">
+            <div class="card-title"><span>${it.icon || '🛒'}</span><span>${it.name}</span></div>
+            <span class="qty-badge">${it.qty}</span>
+          </div>
+        </div>`).join('');
+
+      document.querySelectorAll('.card[data-id]').forEach((el) => {
+        el.addEventListener('click', (e) => {
+          if (e.target.dataset.detail) {
+            e.stopPropagation();
+            openDetail(e.target.dataset.detail, resolved.get(e.target.dataset.detail), cmp.rows.find((r) => r.itemId === e.target.dataset.detail));
+            return;
+          }
+          const item = state.items.find((i) => i.id === el.dataset.id);
+          if (item) {
+            item.done = item.done ? 0 : 1;
+            persistLocal();
+            sync.push({ upserts: [item] });
+            render();
+          }
+        });
+      });
+    }
+
+    function openDetail(id, res, rowCmp) {
+      const it = state.items.find((i) => i.id === id);
+      if (!it) return;
+      const key = normalizeHebrew(it.name);
+      const ssVal = state.manualPrices[`super_store|${key}`]?.price ?? '';
+
+      const chainRows = CHAINS.map((c) => {
+        const cell = res?.chains?.[c.id];
+        const meta = res?.matchMeta?.[c.id];
+        const unitLabel = rowCmp?.unitInfo?.[c.id]?.label || '';
+        const upsell = cell?.upsellPromo;
+        const altHtml = meta?.alternatives?.length
+          ? `<div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap">${meta.alternatives.map((a) => `<button class="btn soft" style="font-size:0.74rem;padding:4px 7px" data-ov-chain="${c.id}" data-ov-code="${a.itemCode}">החלף ל: ${a.itemName} (₪${a.price})</button>`).join('')}</div>`
+          : '';
+        const upsellHtml = upsell
+          ? `<div style="margin-top:6px;font-size:0.78rem;background:var(--yellow-soft);padding:6px;border-radius:10px">מבצע לכמות ${upsell.requiredQty}: ₪${upsell.totalAtRequiredQty.toFixed(2)} — <button class="btn yellow" style="padding:3px 7px;font-size:0.74rem" id="acceptPromoBtn">אשר והגדל</button></div>`
+          : '';
+        return `<div class="card" style="cursor:default;margin-bottom:6px">
+          <div class="card-top"><strong>${c.name}</strong><span>${cell ? `₪${cell.total.toFixed(2)} ${unitLabel ? `(${unitLabel})` : ''}` : 'אין'}</span></div>
+          ${altHtml}${upsellHtml}
+        </div>`;
+      }).join('');
+
+      document.getElementById('detailContent').innerHTML = `
+        <div class="card-top">
+          <h3 style="margin:0">${it.icon || '🛒'} ${it.name}</h3>
+          <button class="btn soft" id="closeDetailBtn">סגור</button>
+        </div>
+        <p style="color:var(--muted);font-size:0.86rem">מחלקה: ${it.category} • כמות: ${it.qty}</p>
+        <div style="margin:10px 0">${chainRows}</div>
+        <div class="card" style="cursor:default">
+          <strong style="font-size:0.86rem">מחיר ידני — סופר סטור חריש (ליחידה)</strong>
+          <div style="display:flex;gap:8px;margin-top:6px">
+            <input id="ssPriceInput" type="number" step="0.1" value="${ssVal}" placeholder="לדוגמה 7.90" style="flex:1;padding:8px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text)" />
+            <button class="btn yellow" id="saveSsPrice">שמור</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="btn" id="copyForAi">העתק JSON לסוכן AI</button>
+          <button class="btn soft" id="delItem" style="color:var(--danger)">מחק פריט</button>
+        </div>`;
+      document.getElementById('detailModal').classList.add('open');
+
+      document.getElementById('closeDetailBtn').onclick = () => document.getElementById('detailModal').classList.remove('open');
+      document.getElementById('saveSsPrice').onclick = () => {
+        const val = parseFloat(document.getElementById('ssPriceInput').value);
+        if (!Number.isFinite(val)) return;
+        const entry = { chain_id: 'super_store', item_key: key, item_name: it.name, price: val, unit: it.unit };
+        state.manualPrices[`super_store|${key}`] = entry;
+        persistLocal();
+        sync.push({ manualPrices: [entry] });
+        document.getElementById('detailModal').classList.remove('open');
+        render();
+      };
+      document.getElementById('delItem').onclick = () => {
+        state.items = state.items.filter((x) => x.id !== id);
+        persistLocal();
+        sync.push({ deletes: [id] });
+        document.getElementById('detailModal').classList.remove('open');
+        render();
+      };
+      document.getElementById('copyForAi').onclick = () => {
+        navigator.clipboard?.writeText(exportForAIAgent([it]));
+      };
+      document.querySelectorAll('[data-ov-chain]').forEach((b) => {
+        b.onclick = () => {
+          const cid = b.dataset.ovChain;
+          const code = b.dataset.ovCode;
+          state.overrides[`${id}|${cid}`] = code;
+          persistLocal();
+          sync.push({ overrides: [{ item_id: id, chain_id: cid, selected_barcode: code }] });
+          document.getElementById('detailModal').classList.remove('open');
+          render();
+        };
+      });
+      const acceptBtn = document.getElementById('acceptPromoBtn');
+      if (acceptBtn) {
+        acceptBtn.onclick = () => {
+          it.promo_choice = 'accept';
+          persistLocal();
+          sync.push({ upserts: [it] });
+          document.getElementById('detailModal').classList.remove('open');
+          render();
+        };
+      }
+    }
+
+    function addItems(parsed) {
+      const added = [];
+      for (const p of parsed) {
+        const meta = detectCategory(p.name);
+        const it = {
+          id: 'it_' + Math.random().toString(36).slice(2, 10),
+          name: p.name,
+          qty: p.qty || 1,
+          unit: p.unit || 'unit',
+          category: p.category || meta.category,
+          icon: p.icon || meta.icon,
+          mode: 'generic',
+          done: 0,
+          promo_choice: 'ask',
+          source: p.source || 'manual',
+        };
+        state.items.unshift(it);
+        added.push(it);
+      }
+      persistLocal();
+      if (added.length) sync.push({ upserts: added });
+      render();
+    }
+
+    function renderStoresModal() {
+      document.getElementById('storesList').innerHTML = CHAINS.map((c) => {
+        const count = state.catalogs[c.id]?.length || 0;
+        const dt = state.catalogDates[c.id] ? `עודכן: ${new Date(state.catalogDates[c.id]).toLocaleString('he-IL')}` : c.manual ? 'מצב ידני (קבלות)' : 'לא נטען קובץ (נתוני הדגמה)';
+        return `<div class="card" style="cursor:default">
+          <div class="card-top">
+            <div><strong>${c.name}</strong><div style="font-size:0.78rem;color:var(--muted)">${c.branch} • ${dt}${count ? ` • ${count} מוצרים` : ''}</div></div>
+            ${c.manual ? '' : `<div style="display:flex;gap:4px">
+              <label class="btn soft" style="font-size:0.74rem;padding:5px 8px;cursor:pointer">PriceFull<input type="file" accept=".xml,.gz" hidden data-chain="${c.id}" data-kind="price" /></label>
+              <label class="btn soft" style="font-size:0.74rem;padding:5px 8px;cursor:pointer">PromoFull<input type="file" accept=".xml,.gz" hidden data-chain="${c.id}" data-kind="promo" /></label>
+            </div>`}
+          </div>
+        </div>`;
+      }).join('');
+
+      document.querySelectorAll('input[data-chain]').forEach((inp) => {
+        inp.onchange = (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const chainId = inp.dataset.chain;
+          const type = inp.dataset.kind;
+          const status = document.getElementById('uploadStatus');
+          status.textContent = `מעבד ${file.name}…`;
+          const worker = new Worker('./js/price-worker.js');
+          worker.onmessage = async (ev) => {
+            if (!ev.data.ok) {
+              status.textContent = `שגיאה: ${ev.data.error}`;
+            } else if (type === 'price') {
+              const updatedAt = new Date().toISOString();
+              state.catalogs[chainId] = ev.data.items;
+              state.catalogDates[chainId] = updatedAt;
+              await idbPut('catalogs', { chainId, items: ev.data.items, updatedAt });
+              status.textContent = `נטענו ${ev.data.count} מוצרים ל-${CHAINS.find((c) => c.id === chainId)?.name}`;
+              renderStoresModal();
+              render();
+            } else {
+              state.promos[chainId] = ev.data.promos;
+              await idbPut('promos', { chainId, promos: ev.data.promos, updatedAt: new Date().toISOString() });
+              status.textContent = `נטענו ${ev.data.count} מבצעים ל-${CHAINS.find((c) => c.id === chainId)?.name}`;
+              render();
+            }
+            worker.terminate();
+          };
+          worker.postMessage({ type, file, chainId });
+        };
+      });
+    }
+
+    document.getElementById('addForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('itemInput');
+      if (!input.value.trim()) return;
+      addItems(parseHebrewSentence(input.value, 'manual'));
+      input.value = '';
+    });
+
+    document.getElementById('btnToggleGroup').onclick = () => {
+      state.sortByCategory = !state.sortByCategory;
+      localStorage.setItem('hsc_group', state.sortByCategory ? '1' : '0');
+      render();
+    };
+
+    document.getElementById('btnTheme').onclick = () => {
+      state.dark = !state.dark;
+      localStorage.setItem('hsc_dark', state.dark ? '1' : '0');
+      document.documentElement.setAttribute('data-theme', state.dark ? 'dark' : 'light');
+    };
+
+    document.getElementById('btnVoice').onclick = () => {
+      startHebrewVoiceRecognition({ onResult: (_t, items) => addItems(items), onError: (err) => alert(err) });
+    };
+
+    document.getElementById('btnShare').onclick = () => {
+      navigator.clipboard?.writeText(location.href);
+      alert('הקישור הפרטי לרשימה המשותפת הועתק!');
+    };
+
+    document.querySelectorAll('.bottom-nav button').forEach((btn) => {
+      btn.onclick = () => {
+        const tab = btn.dataset.tab;
+        if (tab === 'import') document.getElementById('importModal').classList.add('open');
+        if (tab === 'stores') { renderStoresModal(); document.getElementById('storesModal').classList.add('open'); }
+      };
+    });
+
+    document.getElementById('closeImport').onclick = () => document.getElementById('importModal').classList.remove('open');
+    document.getElementById('closeStores').onclick = () => document.getElementById('storesModal').classList.remove('open');
+
+    document.getElementById('btnParseList').onclick = () => {
+      const text = document.getElementById('importText').value;
+      const items = text.trim().startsWith('{') || text.trim().startsWith('[') || text.includes('```')
+        ? importFromAIAgent(text, 'gemini')
+        : parseWhatsAppList(text);
+      addItems(items);
+      document.getElementById('importPreview').textContent = `נוספו ${items.length} מוצרים לרשימה`;
+    };
+
+    document.getElementById('btnParseChat').onclick = () => {
+      const res = parseWhatsAppHistory(document.getElementById('importText').value);
+      addItems(res.activeItems);
+      document.getElementById('importPreview').textContent =
+        `נותחו ${res.messageCount} הודעות • נוספו ${res.activeItems.length} פריטים פעילים • זוהו ${res.recurringCart.length} מוצרים חוזרים לסל שבועי.`;
+    };
+
+    document.getElementById('btnExportJson').onclick = () => {
+      navigator.clipboard?.writeText(exportForAIAgent(state.items));
+      document.getElementById('importPreview').textContent = 'ה-JSON הועתק ללוח — אפשר להדביק ב-Gemini / Meta AI / Instinct.';
+    };
+
+    document.getElementById('waFileInput').onchange = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      document.getElementById('importText').value = await file.text();
+    };
+
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+    if (new URLSearchParams(location.search).get('voice') === '1') {
+      setTimeout(() => document.getElementById('btnVoice').click(), 300);
+    }
+
+    loadLocalCatalogs();
+    sync.start();
+    render();
+  </script>
+</body>
+</html>

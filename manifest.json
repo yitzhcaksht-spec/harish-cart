@@ -1,0 +1,27 @@
+{
+  "name": "עגלה חכמה חריש",
+  "short_name": "עגלה חריש",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./?source=pwa",
+  "display": "standalone",
+  "background_color": "#143526",
+  "theme_color": "#143526",
+  "shortcuts": [
+    {
+      "name": "הוספה בקול",
+      "short_name": "מיקרופון",
+      "description": "פתיחה והאזנה מהירה בעברית להוספת מוצרים",
+      "url": "./?voice=1"
+    }
+  ],
+  "share_target": {
+    "action": "./?share=1",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
+}
