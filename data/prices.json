@@ -1,1 +1,1 @@
-{"updatedAt": "2026-12-27T08:05:31.988448+00:00", "catalogs": {"shufersal": []}, "errors": {}}
+{"updatedAt": "2026-12-27T08:32:04.581206+00:00", "catalogs": {}, "errors": {"shufersal": "No PriceFull link found (status 200, len 16287)", "kt": "No PriceFull link found on KT portal", "victory": "HTTPSConnectionPool(host='laibcatalog.co.il', port=443): Max retries exceeded with url: / (Caused by ConnectTimeoutError(<HTTPSConnection(host='laibcatalog.co.il', port=443) at 0x7f40866928a0>, 'Connection to laibcatalog.co.il timed out. (connect timeout=30)'))"}}
