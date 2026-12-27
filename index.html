@@ -348,7 +348,7 @@ textarea {
         <button class="icon-btn" id="btnShare" title="שיתוף רשימה">🔗</button>
         <button class="icon-btn" id="btnTheme" title="מצב כהה">🌙</button>
         <button class="icon-btn" id="btnPhoto" title="הוספה מתמונה או מצלמה">📷</button>
-        <button class="icon-btn primary" id="btnVoice" title="הוספה בקול">🎤</button>
+        <button class="icon-btn primary" id="btnVoice" title="הקלטה">🎤</button>
       </div>
     </div>
   </header>
@@ -363,7 +363,7 @@ textarea {
 
     <div class="add-wrap">
       <form class="add-bar" id="addForm" autocomplete="off">
-        <input id="itemInput" type="text" placeholder="חפש מוצר (למשל: האגיס, גיבנ, חלב) או ברקוד…" />
+        <input id="itemInput" type="text" placeholder="חפש מוצר (למשל: האגיס, גבינה, חלב) או ברקוד…" />
         <button class="btn yellow" type="submit">הוסף</button>
       </form>
       <div class="suggest-box" id="suggestBox"></div>
@@ -376,7 +376,7 @@ textarea {
 
   <nav class="bottom-nav">
     <button class="active" data-tab="list">רשימה</button>
-    <button data-tab="import">ייבוא חכם</button>
+    <button data-tab="import">ייבוא </button>
     <button data-tab="stores">מחירונים וסניפים</button>
   </nav>
 
@@ -384,7 +384,7 @@ textarea {
   <div class="modal-backdrop" id="importModal">
     <div class="modal-sheet">
       <div class="card-top">
-        <h3 style="margin:0">ייבוא מווצאפ / סוכני AI</h3>
+        <h3 style="margin:0">ייבוא מווצאפ AI</h3>
         <button class="btn soft" id="closeImport">סגור</button>
       </div>
       <p style="font-size:0.86rem;color:var(--muted)">
@@ -1842,6 +1842,16 @@ class CartSyncClient {
           <button class="btn soft" id="closeDetailBtn">סגור</button>
         </div>
         <p style="color:var(--muted);font-size:0.86rem">מחלקה: ${it.category} • כמות: ${it.qty}</p>
+        ${(() => {
+          const brandOpts = buildSearchSuggestions(it.name).filter((s) => normalizeHebrew(s.name) !== normalizeHebrew(it.name)).slice(0, 5);
+          if (!brandOpts.length) return '';
+          return `<div class="card" style="cursor:default;margin-bottom:8px">
+            <strong style="font-size:0.82rem">איזה מותג / סוג?</strong>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+              ${brandOpts.map((b, bi) => `<button type="button" class="btn soft" data-swap-name="${b.name.replace(/"/g, '&quot;')}" style="font-size:0.76rem;padding:5px 8px">${b.icon || '🛒'} ${b.name}</button>`).join('')}
+            </div>
+          </div>`;
+        })()}
         ${it.imageThumb ? `<img src="${it.imageThumb}" alt="${it.name}" style="width:100%;max-height:190px;object-fit:contain;border-radius:12px;border:1px solid var(--border);margin-bottom:8px;background:var(--bg)" />` : ''}
         <div style="margin:10px 0">${chainRows}</div>
         <div class="card" style="cursor:default">
@@ -1857,6 +1867,20 @@ class CartSyncClient {
         </div>`;
       document.getElementById('detailModal').classList.add('open');
 
+      document.querySelectorAll('[data-swap-name]').forEach((btn) => {
+        btn.onclick = () => {
+          const newName = btn.dataset.swapName;
+          const meta = detectCategory(newName);
+          it.name = newName;
+          it.category = meta.category;
+          it.icon = meta.icon;
+          learnProductChoice(newName, meta.category, meta.icon);
+          persistLocal();
+          sync.push({ upserts: [it] });
+          document.getElementById('detailModal').classList.remove('open');
+          render();
+        };
+      });
       document.getElementById('closeDetailBtn').onclick = () => document.getElementById('detailModal').classList.remove('open');
       document.getElementById('saveSsPrice').onclick = () => {
         const val = parseFloat(document.getElementById('ssPriceInput').value);
@@ -2108,6 +2132,28 @@ function parsePromoFullXml(xml) {
       { name: 'גבינת שמנת טבעית 5%', brand: 'נפוליאון', category: 'חלב וביצים', icon: '🧀', tags: 'גבינת שמנת מריחה' },
       { name: 'גבינה בולגרית 5%', brand: 'פיראוס', category: 'חלב וביצים', icon: '🧀', tags: 'בולגרית מלוחה סלט גבינה' },
       { name: 'גבינת מוצרלה מגורדת', brand: 'גד', category: 'חלב וביצים', icon: '🧀', tags: 'מוצרלה פיצה גבינה' },
+      // קטשופ
+      { name: 'קטשופ אסם 750 גרם', brand: 'אסם', category: 'יבשים ומזווה', icon: '🍅', tags: 'קטשופ אוסם אסם רוטב עגבניות' },
+      { name: 'קטשופ היינץ 700 גרם', brand: 'היינץ', category: 'יבשים ומזווה', icon: '🍅', tags: 'קטשופ היינץ heinz' },
+      { name: 'קטשופ אסם ללא תוספת סוכר', brand: 'אסם', category: 'יבשים ומזווה', icon: '🍅', tags: 'קטשופ אוסם אסם ללא סוכר לייט' },
+      { name: 'קטשופ חריף אסם', brand: 'אסם', category: 'יבשים ומזווה', icon: '🌶️', tags: 'קטשופ חריף אוסם אסם' },
+      { name: 'קטשופ יד מרדכי', brand: 'יד מרדכי', category: 'יבשים ומזווה', icon: '🍅', tags: 'קטשופ יד מרדכי' },
+      // סודה
+      { name: 'סודה שוופס שישייה (1.5 ליטר)', brand: 'שוופס', category: 'משקאות', icon: '🥤', tags: 'סודה שוופס schweppes שישייה בקבוק' },
+      { name: 'סודה טמפו שישייה (1.5 ליטר)', brand: 'טמפו', category: 'משקאות', icon: '🥤', tags: 'סודה טמפו tempo שישייה' },
+      { name: 'סודה קינלי שישייה', brand: 'קינלי', category: 'משקאות', icon: '🥤', tags: 'סודה קינלי קוקה קולה' },
+      { name: 'סודה שוופס לימון (1.5 ליטר)', brand: 'שוופס', category: 'משקאות', icon: '🍋', tags: 'סודה לימון שוופס בטעמים' },
+      { name: 'סודה שוופס תפוח / אפרסק', brand: 'שוופס', category: 'משקאות', icon: '🥤', tags: 'סודה שוופס בטעמים תפוח אפרסק' },
+      // משקאות ומזווה נפוץ
+      { name: 'קוקה קולה 1.5 ליטר', brand: 'קוקה קולה', category: 'משקאות', icon: '🥤', tags: 'קולה קוקה קולה רגילה' },
+      { name: 'קוקה קולה זירו 1.5 ליטר', brand: 'קוקה קולה', category: 'משקאות', icon: '🥤', tags: 'קולה זירו ללא סוכר' },
+      { name: 'טונה בשמן צמחי (סטארקיסט)', brand: 'סטארקיסט', category: 'יבשים ומזווה', icon: '🐟', tags: 'טונה סטארקיסט שמן שימורים' },
+      { name: 'טונה במים (סטארקיסט)', brand: 'סטארקיסט', category: 'יבשים ומזווה', icon: '🐟', tags: 'טונה מים סטארקיסט' },
+      { name: 'טונה ויליפוד רביעייה', brand: 'ויליפוד', category: 'יבשים ומזווה', icon: '🐟', tags: 'טונה ויליפוד רביעייה' },
+      { name: 'אורז פרסי סוגת 1 ק״ג', brand: 'סוגת', category: 'יבשים ומזווה', icon: '🍚', tags: 'אורז פרסי לבן סוגת' },
+      { name: 'אורז בסמטי סוגת 1 ק״ג', brand: 'סוגת', category: 'יבשים ומזווה', icon: '🍚', tags: 'אורז בסמטי סוגת' },
+      { name: 'קפה נמס טסטרס צ׳ויס', brand: 'טסטרס צויס', category: 'משקאות', icon: '☕', tags: 'קפה נמס טסטרס צויס' },
+      { name: 'קפה נמס עלית', brand: 'עלית', category: 'משקאות', icon: '☕', tags: 'קפה נמס עלית אבקה' },
       // בסיס נפוץ
       { name: 'חלב 3%', brand: 'תנובה', category: 'חלב וביצים', icon: '🥛', tags: 'חלב קרטון' },
       { name: 'חלב 1%', brand: 'תנובה', category: 'חלב וביצים', icon: '🥛', tags: 'חלב דל שומן' },
